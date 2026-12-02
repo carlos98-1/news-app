@@ -123,6 +123,22 @@ async function sync() {
 // app's right-hand panel. In a normal browser this is undefined and links open a new tab.
 
 const native = window.webkit?.messageHandlers?.feed;
+
+// iPhone home-screen app: new-tab links would jump out to Safari. Opening them in place
+// instead shows the page in iOS's in-app browser, whose Done button returns here.
+const homeScreenApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+function openExternal(url) {
+  if (homeScreenApp) location.assign(url);
+  else window.open(url, "_blank", "noopener");
+}
+if (homeScreenApp) {
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[target="_blank"]');
+    if (!a || e.defaultPrevented || !/^https?:/.test(a.href)) return;
+    e.preventDefault();
+    location.assign(a.href);
+  });
+}
 const READ_KEY = "read";
 const read = JSON.parse(localStorage.getItem(READ_KEY) || "{}");
 for (const [id, t] of Object.entries(read)) if (Date.now() - t > 14 * 864e5) delete read[id];
@@ -504,7 +520,7 @@ $("#search").addEventListener("submit", (e) => {
   if (!q) return;
   const url = `https://news.google.com/search?${new URLSearchParams({ q, hl: "en-GB", gl: "GB", ceid: "GB:en" })}`;
   if (native) native.postMessage({ type: "open", id: null, url, title: q, saved: null });
-  else window.open(url, "_blank", "noopener");
+  else openExternal(url);
   input.blur();
 });
 
