@@ -1,0 +1,275 @@
+{
+  "maxAgeDays": 7,
+  "categories": [
+    {
+      "id": "ai",
+      "name": "AI & Tech",
+      "feeds": [
+        {
+          "name": "The Verge",
+          "url": "https://www.theverge.com/rss/index.xml"
+        },
+        {
+          "name": "Ars Technica",
+          "url": "https://feeds.arstechnica.com/arstechnica/technology-lab"
+        },
+        {
+          "name": "TechCrunch AI",
+          "url": "https://techcrunch.com/category/artificial-intelligence/feed/"
+        },
+        {
+          "name": "MIT Tech Review",
+          "url": "https://www.technologyreview.com/feed/"
+        },
+        {
+          "name": "Hacker News",
+          "url": "https://hnrss.org/frontpage?points=150"
+        },
+        {
+          "name": "arXiv AI",
+          "url": "https://rss.arxiv.org/rss/cs.AI",
+          "max": 6
+        },
+        {
+          "name": "arXiv NLP",
+          "url": "https://rss.arxiv.org/rss/cs.CL",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "methods",
+      "name": "AI Methods",
+      "feeds": [
+        {
+          "name": "Claude Code releases",
+          "titlePrefix": "Claude Code ",
+          "url": "https://github.com/anthropics/claude-code/releases.atom",
+          "max": 5
+        },
+        {
+          "name": "Simon Willison",
+          "url": "https://simonwillison.net/atom/everything/"
+        },
+        {
+          "name": "Latent Space",
+          "url": "https://www.latent.space/feed"
+        },
+        {
+          "name": "Hugging Face",
+          "url": "https://huggingface.co/blog/feed.xml"
+        },
+        {
+          "name": "HN · Claude",
+          "url": "https://hnrss.org/newest?q=Claude&points=40"
+        },
+        {
+          "name": "HN · agents & MCP",
+          "url": "https://hnrss.org/newest?q=agent+OR+MCP+OR+prompt&points=80"
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "exclude": [
+        "\\bcountry (music|star|singer|singers|artist|album|song|chart|charts|radio|legend|duo|band)\\b",
+        "\\bnashville\\b",
+        "\\bCMA\\b",
+        "\\bACM awards\\b",
+        "grand ole opry",
+        "\\bhonky[- ]tonk\\b",
+        "morgan wallen",
+        "luke combs",
+        "zach bryan",
+        "chris stapleton",
+        "jelly roll",
+        "kane brown",
+        "lainey wilson",
+        "luke bryan",
+        "blake shelton",
+        "jason aldean",
+        "carrie underwood",
+        "garth brooks",
+        "dolly parton",
+        "kenny chesney",
+        "shaboozey",
+        "riley green",
+        "bailey zimmerman"
+      ],
+      "feeds": [
+        {
+          "name": "RWD (UK)",
+          "url": "https://www.rwdmag.com/feed/"
+        },
+        {
+          "name": "XXL",
+          "url": "https://www.xxlmag.com/feed/"
+        },
+        {
+          "name": "HipHopDX",
+          "url": "https://hiphopdx.com/rss/news.xml"
+        },
+        {
+          "name": "HotNewHipHop",
+          "url": "https://www.hotnewhiphop.com/feed"
+        },
+        {
+          "name": "Pitchfork",
+          "url": "https://pitchfork.com/feed/feed-news/rss"
+        },
+        {
+          "name": "Stereogum",
+          "url": "https://www.stereogum.com/feed/"
+        },
+        {
+          "name": "The Fader",
+          "url": "https://www.thefader.com/feed"
+        },
+        {
+          "name": "Mixmag",
+          "url": "https://mixmag.net/rss.xml"
+        },
+        {
+          "name": "NME",
+          "url": "https://www.nme.com/news/music/feed"
+        },
+        {
+          "name": "Clash",
+          "url": "https://www.clashmusic.com/feed/"
+        },
+        {
+          "name": "Billboard",
+          "url": "https://www.billboard.com/c/music/feed/"
+        },
+        {
+          "name": "Rap Radar",
+          "url": "https://www.rapradar.com/feed/"
+        },
+        {
+          "name": "Uproxx Music",
+          "url": "https://www.uproxx.com/music/feed/"
+        },
+        {
+          "name": "Music Business Worldwide",
+          "url": "https://www.musicbusinessworldwide.com/feed/",
+          "max": 10
+        }
+      ]
+    },
+    {
+      "id": "politics",
+      "name": "Politics",
+      "why": true,
+      "feeds": [
+        {
+          "name": "BBC Politics",
+          "url": "https://feeds.bbci.co.uk/news/politics/rss.xml"
+        },
+        {
+          "name": "Guardian Politics",
+          "url": "https://www.theguardian.com/politics/rss"
+        },
+        {
+          "name": "Sky Politics",
+          "url": "https://feeds.skynews.com/feeds/rss/politics.xml"
+        },
+        {
+          "name": "BBC World",
+          "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+          "max": 10
+        }
+      ]
+    },
+    {
+      "id": "economy",
+      "name": "Economy",
+      "why": true,
+      "feeds": [
+        {
+          "name": "BBC Business",
+          "url": "https://feeds.bbci.co.uk/news/business/rss.xml"
+        },
+        {
+          "name": "Guardian Economics",
+          "url": "https://www.theguardian.com/business/economics/rss"
+        },
+        {
+          "name": "Guardian Money",
+          "url": "https://www.theguardian.com/money/rss"
+        },
+        {
+          "name": "FT",
+          "url": "https://www.ft.com/rss/home/uk",
+          "max": 15
+        },
+        {
+          "name": "This is Money",
+          "url": "https://www.thisismoney.co.uk/money/index.rss",
+          "max": 15
+        }
+      ]
+    },
+    {
+      "id": "uk",
+      "name": "UK",
+      "why": true,
+      "feeds": [
+        {
+          "name": "BBC UK",
+          "url": "https://feeds.bbci.co.uk/news/uk/rss.xml"
+        },
+        {
+          "name": "Sky UK",
+          "url": "https://feeds.skynews.com/feeds/rss/uk.xml"
+        },
+        {
+          "name": "Guardian UK",
+          "url": "https://www.theguardian.com/uk-news/rss"
+        }
+      ]
+    }
+  ],
+  "boost": [
+    {
+      "match": "\\b(students?|tuition|student loans?|graduates?|apprenticeships?|young people|gen ?z|under[- ]25s?|teenagers?)\\b",
+      "weight": 25
+    },
+    {
+      "match": "\\b(rent|renters|landlords?|housing|first[- ]time buyers?|house prices)\\b",
+      "weight": 18
+    },
+    {
+      "match": "\\b(minimum wage|living wage|wages?|jobs?|unemployment|hiring|graduate jobs)\\b",
+      "weight": 15
+    },
+    {
+      "match": "\\b(interest rates?|inflation|cost of living|energy bills|budget|tax(es)?|national insurance)\\b",
+      "weight": 12
+    },
+    {
+      "match": "\\b(Claude|Anthropic|Claude Code|MCP|agents?|agentic|prompt(ing)?|RAG|fine[- ]tun(e|ing)|evals?|context window)\\b",
+      "weight": 20
+    },
+    {
+      "match": "\\b(OpenAI|GPT-?\\d|Gemini|Llama|DeepSeek|Mistral|open[- ]source model|benchmark|breakthrough)\\b",
+      "weight": 10
+    },
+    {
+      "match": "\\b(UK rap|drill|grime|afroswing|underground|mixtape|freestyle|Fire in the Booth|Daily Duppy)\\b",
+      "weight": 18
+    },
+    {
+      "match": "\\b(new album|surprise album|announces album|tracklist|first[- ]week|debuts at no\\.? ?1|number one|sales|chart)\\b",
+      "weight": 15
+    }
+  ],
+  "big": [
+    "\\bsurprise (album|release|drop|mixtape)\\b",
+    "\\b(first[- ]week|debuts? at no\\.? ?1|tops the (uk|official|billboard) (album|singles) chart)\\b",
+    "\\b(Anthropic|OpenAI|Google|Meta) (launch|launches|release|releases|unveils|announces)\\b",
+    "\\b(Claude|GPT|Gemini) ?\\d[\\d.]*\\b.*\\b(launch|released?|out now|available)\\b",
+    "\\b(interest rates?) (cut|rise|raised|held)\\b",
+    "\\b(general election|budget|tuition fees|student loan)\\b"
+  ]
+}

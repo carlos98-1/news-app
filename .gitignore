@@ -1,0 +1,8 @@
+node_modules/
+# Generated every run by scripts/build.mjs (deployed, not committed)
+public/data/
+data/
+# Local Worker secrets for `wrangler dev`
+worker/.dev.vars
+worker/.wrangler/
+.DS_Store

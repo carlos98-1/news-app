@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My News</title>
+  <meta name="description" content="Personal news: AI, music, politics, economy, UK.">
+  <meta name="theme-color" content="#0d0d12" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="My News">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>My News</h1>
+      <span id="updated" class="muted"></span>
+    </div>
+    <form id="search" class="search" role="search">
+      <input id="searchInput" type="search" name="q" placeholder="Search news" aria-label="Search news on Google News" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </form>
+    <button id="refresh" class="icon-btn" aria-label="Refresh" title="Refresh">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+    </button>
+    <button id="settingsBtn" class="icon-btn" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <nav id="tabs" class="tabs" role="tablist" aria-label="Sections"></nav>
+  <div id="ptr" class="ptr" aria-hidden="true">Release to refresh</div>
+  <main id="list" class="list" aria-live="polite"><p class="empty">Loading…</p></main>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings">
+      <h2>Settings</h2>
+      <section>
+        <h3>Bookmark sync</h3>
+        <p class="muted">Bookmarks are always saved on this device. To sync between your Mac and iPhone, enter your Cloudflare Worker URL and token on both devices (see README).</p>
+        <label>Worker URL <input id="syncUrl" type="url" placeholder="https://news-sync.you.workers.dev" autocomplete="off"></label>
+        <label>Token <input id="syncToken" type="password" autocomplete="off"></label>
+        <p id="syncStatus" class="muted" role="status"></p>
+      </section>
+      <section>
+        <h3>Following</h3>
+        <p class="muted">Stories about these get boosted in For You and Swipe. Tap one to unfollow.</p>
+        <div id="followList" class="chips"></div>
+      </section>
+      <section>
+        <h3>Alerts</h3>
+        <p class="muted">Big-story alerts arrive through the free <strong>ntfy</strong> app. Install it and subscribe to your topic name.</p>
+      </section>
+      <menu>
+        <button value="cancel" class="ghost">Close</button>
+        <button id="saveSettings" value="save">Save &amp; sync</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

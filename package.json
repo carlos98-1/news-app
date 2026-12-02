@@ -1,0 +1,17 @@
+{
+  "name": "news-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "serve": "npx --yes serve public -l 5173"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "fast-xml-parser": "^5.12.1"
+  }
+}

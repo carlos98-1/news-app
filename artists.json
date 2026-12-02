@@ -1,0 +1,13 @@
+{
+  "_note": "Release calendar watchlist. Add a name, or {\"name\": ..., \"mbid\": ...} to pin the exact MusicBrainz artist if the wrong one gets picked.",
+  "artists": [
+    "Kendrick Lamar", "JID", "Earl Sweatshirt", { "name": "MIKE", "mbid": "da943be1-5611-4bf9-ac4c-0eef1bc0c16b" }, "billy woods", "Playboi Carti", "Ken Carson",
+    "Destroy Lonely", "Yeat", "Nettspend", "Lil Uzi Vert", "Tyler, the Creator", "Travis Scott",
+    "Westside Gunn", "Denzel Curry", "Doechii", "Future", "Drake", "Baby Keem", "Freddie Gibbs",
+    { "name": "Dave", "mbid": "f93bac9e-b20a-403e-abc9-06a2fc151df1" },
+    "Central Cee", "Little Simz", "Skepta", "Stormzy", "Headie One", "Knucks", "Ghetts", "Digga D",
+    "K-Trap", "Jim Legxacy", "J Hus", "Nines", "Loyle Carner", "Lancey Foux", "Pa Salieu", "Kano",
+    "Fred again..", "Four Tet", "Jamie xx", "Overmono", "Skrillex", "PinkPantheress", "Charli xcx",
+    "SZA", "Frank Ocean", "Burial"
+  ]
+}

@@ -1,0 +1,12 @@
+name = "news-sync"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Your GitHub Pages origin (no path), plus the local dev server.
+ALLOWED_ORIGINS = "https://YOUR-GITHUB-USERNAME.github.io,http://localhost:5173"
+
+[[kv_namespaces]]
+binding = "BOOKMARKS"
+# Replace with the id printed by: npx wrangler kv namespace create BOOKMARKS
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
