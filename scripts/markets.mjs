@@ -14,23 +14,34 @@ const GROUPS = [
   { id: "top50", name: "Top 50 S&P 500", kind: "stock", fmt: "usd", syms: TOP50 },
 ];
 
-async function spark(symbols) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/spark?symbols=${symbols.map(encodeURIComponent).join(",")}&range=1d&interval=5m`;
+async function spark(symbols, range = "1d", interval = "5m") {
+  const url = `https://query1.finance.yahoo.com/v8/finance/spark?symbols=${symbols.map(encodeURIComponent).join(",")}&range=${range}&interval=${interval}`;
   const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`yahoo ${res.status}`);
   return res.json();
 }
 
-function toRow(sym, name, d, fmt) {
+// Close prices with their timestamps (unix minutes), dropping gaps Yahoo leaves as null.
+function series(d) {
   const spk = d?.spark ?? d; // tolerate either shape
-  const close = (spk?.close ?? []).filter((v) => typeof v === "number" && isFinite(v));
+  const t = [], c = [];
+  (spk?.close ?? []).forEach((v, i) => {
+    if (typeof v !== "number" || !isFinite(v)) return;
+    t.push(Math.round((spk.timestamp?.[i] ?? 0) / 60));
+    c.push(+v.toPrecision(6));
+  });
+  return { spk, t, c };
+}
+
+function toRow(sym, name, d, fmt) {
+  const { spk, t, c: close } = series(d);
   if (!close.length) return null;
   const price = close[close.length - 1];
   const prev = typeof spk.chartPreviousClose === "number" ? spk.chartPreviousClose : (typeof spk.previousClose === "number" ? spk.previousClose : null);
   const changePct = prev ? ((price - prev) / prev) * 100 : null;
   const step = Math.max(1, Math.ceil(close.length / 60));
-  const points = close.filter((_, i) => i % step === 0 || i === close.length - 1);
-  return { symbol: sym, name, price, prevClose: prev, changePct, fmt, points };
+  const keep = (_, i) => i % step === 0 || i === close.length - 1;
+  return { symbol: sym, name, price, prevClose: prev, changePct, fmt, points: close.filter(keep), times: t.filter(keep) };
 }
 
 let cache = null; // {at, data}
@@ -54,7 +65,9 @@ async function fetchYahoo() {
 
 let boe = null; // {at, rows}
 async function fetchBoE() {
-  const url = "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/2026&Dateto=now&SeriesCodes=IUDBEDR,IUDMNZC&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N";
+  const from = new Date(Date.now() - 366 * 864e5);
+  const datefrom = `${String(from.getUTCDate()).padStart(2, "0")}/${from.toLocaleString("en-GB", { month: "short", timeZone: "UTC" })}/${from.getUTCFullYear()}`;
+  const url = `https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=${datefrom}&Dateto=now&SeriesCodes=IUDBEDR,IUDMNZC&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N`;
   const res = await fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36", accept: "text/csv,*/*" },
     signal: AbortSignal.timeout(15000),
@@ -66,11 +79,14 @@ async function fetchBoE() {
   for (const [code, name] of [["IUDBEDR", "Bank Rate"], ["IUDMNZC", "UK 10y gilt yield"]]) {
     const col = head.indexOf(code);
     if (col < 0) continue;
-    const vals = lines.slice(1).map((l) => parseFloat(l.split(",")[col])).filter((v) => isFinite(v));
-    if (!vals.length) continue;
+    const dated = lines.slice(1).map((l) => l.split(",")).map((f) => [Date.parse(f[0].replace(/"/g, "")), parseFloat(f[col])])
+      .filter(([d, v]) => isFinite(d) && isFinite(v));
+    if (!dated.length) continue;
+    const vals = dated.map(([, v]) => v);
     const price = vals[vals.length - 1];
     const prev = vals.length > 1 ? vals[vals.length - 2] : null;
-    out.push({ symbol: code, name, price, prevClose: prev, changePct: null, change: prev == null ? null : price - prev, fmt: "rate", points: vals.slice(-60) });
+    out.push({ symbol: code, name, price, prevClose: prev, changePct: null, change: prev == null ? null : price - prev, fmt: "rate", points: vals.slice(-60),
+      history: { t: dated.map(([d]) => Math.round(d / 60000)), c: vals } });
   }
   return out;
 }
@@ -99,10 +115,34 @@ export async function getMarkets() {
   const rates = await getBoE();
   const groups = GROUPS.map((g) => {
     const rs = g.syms.map(([s]) => rows.get(s)).filter(Boolean);
-    if (g.id === "fx") rs.push(...rates);
+    if (g.id === "fx") rs.push(...rates.map(({ history, ...r }) => r)); // history goes to history.json only
     return { id: g.id, name: g.name, kind: g.kind, rows: rs };
   }).filter((g) => g.rows.length);
   const data = { updated: new Date().toISOString(), stale: false, groups };
   cache = { at: Date.now(), data };
   return data;
+}
+
+// Longer history for the market pop-up: 5 days hourly and a year daily per symbol, plus the
+// Bank of England rates' daily year. Written to data/history.json by the build every 30 minutes.
+export async function getHistory() {
+  const syms = GROUPS.flatMap((g) => g.syms.map(([s]) => s));
+  const out = {};
+  for (const [key, range, interval] of [["5d", "5d", "1h"], ["1y", "1y", "1d"]]) {
+    for (let i = 0; i < syms.length; i += 20) {
+      const batch = syms.slice(i, i + 20);
+      try {
+        const json = await spark(batch, range, interval);
+        for (const s of batch) {
+          const { t, c } = series(json[s]);
+          if (c.length > 1) (out[s] ??= {})[key] = { t, c };
+        }
+      } catch (e) {
+        console.error(`history ${key} batch failed:`, e.message);
+      }
+    }
+  }
+  for (const r of await getBoE()) if (r.history?.c.length > 1) out[r.symbol] = { "1y": r.history };
+  if (!Object.keys(out).length) throw new Error("no history");
+  return { updated: new Date().toISOString(), series: out };
 }

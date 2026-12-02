@@ -1,6 +1,7 @@
 // Markets: delayed quotes from api/markets (Mac) or data/markets.json (online), polled every 5 minutes while visible and subscribed.
 const POLL_MS = 5 * 60 * 1000;
 const SVG = "http://www.w3.org/2000/svg";
+import { openDialog, closeDialog, wireDialog } from "./dialog.js";
 // Shared store: one data object and one poller, any number of subscribers (Markets tab, For You ticker).
 const subs = new Set();
 let timer = null;
@@ -90,12 +91,19 @@ const priceEl = (r, cls = "mk-price") => {
   return h("span", { class: dir ? `${cls} ${dir > 0 ? "tick-up" : "tick-down"}` : cls }, fmtPrice(r));
 };
 
-const tile = (r) => h("div", { class: "mk-tile" },
+// Every market row opens the big pop-up: click, or Enter/Space when focused.
+const opens = (r, cls) => ({
+  class: `${cls} mk-open`, role: "button", tabindex: "0", "aria-label": `${r.name}: open chart`,
+  onclick: () => openMarket(r),
+  onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMarket(r); } },
+});
+
+const tile = (r) => h("div", opens(r, "mk-tile"),
   h("div", { class: "mk-name" }, r.name),
   priceEl(r),
   h("div", { class: "mk-row" }, change(r), spark(r)));
 
-const stockRow = (r) => h("div", { class: "mk-stock" },
+const stockRow = (r) => h("div", opens(r, "mk-stock"),
   h("div", { class: "mk-id" }, h("b", {}, r.symbol), h("span", { class: "mk-sub" }, r.name)),
   spark(r),
   h("div", { class: "mk-pc" }, priceEl(r), change(r)));
@@ -123,14 +131,14 @@ function drawTab() {
 }
 
 // Compact ticker row: short name, price, signed change, mini chart.
-const tickRow = (r, stock) => h("div", { class: "tk-row", title: r.name },
+const tickRow = (r, stock) => h("div", { ...opens(r, "tk-row"), title: r.name },
   h("span", { class: "tk-name" }, stock ? r.symbol : r.name),
   h("span", { class: "tk-price" }, fmtPrice(r)),
   change(r),
   spark(r, { w: 44, h: 14 }));
 
 // Column row: name and price, then change and full name, then a full-width chart.
-const tickCard = (r, stock) => h("div", { class: "tk-card", title: r.name },
+const tickCard = (r, stock) => h("div", { ...opens(r, "tk-card"), title: r.name },
   h("div", { class: "tk-top" }, h("span", { class: "tk-name" }, stock ? r.symbol : r.name), priceEl(r, "tk-price")),
   h("div", { class: "tk-sub" }, h("span", {}, stock ? r.name : ""), change(r)),
   spark(r, { w: 300, h: 44, wide: true }));
@@ -235,4 +243,246 @@ export function unmountTicker() {
   unsubTicker?.();
   unsubTicker = null;
   tickerHost = null;
+}
+
+// ---------- Market pop-up: big chart with 1D-1Y, stats and related stories ----------
+
+let hooks = { related: () => [], renderStory: null };
+// app.js supplies story search and its card renderer, so tapped stories open like anywhere else.
+export function initMarketDetail(h) { hooks = h; }
+
+let history = null, historyAt = 0, historyReq = null;
+function loadHistory() {
+  if (history && Date.now() - historyAt < 30 * 60 * 1000) return Promise.resolve(history);
+  return (historyReq ??= fetch(`data/history.json?t=${Date.now()}`, { cache: "no-store" })
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+    .then((j) => { history = j; historyAt = Date.now(); return j; })
+    .finally(() => { historyReq = null; }));
+}
+
+const RANGES = [["1d", "1D"], ["5d", "5D"], ["1m", "1M"], ["6m", "6M"], ["1y", "1Y"]];
+const DAYS = { "1m": 31, "6m": 183, "1y": 366 };
+
+// {t, c} for a range; undefined while history is loading, null when there is none.
+function rangeSeries(r, key) {
+  if (key === "1d") return r.fmt === "rate" || !r.points?.length ? null : { t: r.times ?? [], c: r.points };
+  if (!history) return historyReq ? undefined : null;
+  const s = history.series?.[r.symbol];
+  if (key === "5d") return s?.["5d"] ?? null;
+  const y = s?.["1y"];
+  if (!y?.c.length) return null;
+  const cut = y.t[y.t.length - 1] - DAYS[key] * 1440;
+  const i = Math.max(0, y.t.findIndex((t) => t >= cut));
+  return { t: y.t.slice(i), c: y.c.slice(i) };
+}
+
+// Words that find a market in the news. Short or ambiguous tickers use the company name only.
+const ALIASES = {
+  GOOGL: ["Google", "Alphabet"], META: ["Meta", "Facebook", "Instagram", "WhatsApp"], "BRK-B": ["Berkshire", "Warren Buffett"],
+  "^GSPC": ["S&P 500", "Wall Street"], "^IXIC": ["Nasdaq"], "^DJI": ["Dow Jones"], "^FTSE": ["FTSE"],
+  "CL=F": ["oil price", "oil prices", "crude"], "BZ=F": ["Brent", "oil price", "oil prices"], "NG=F": ["natural gas", "gas prices", "energy bills"],
+  "GC=F": ["gold"], "SI=F": ["silver"], "BTC-USD": ["Bitcoin", "crypto"], "ETH-USD": ["Ethereum"],
+  "GBPUSD=X": ["pound", "sterling"], "GBPEUR=X": ["pound", "sterling", "euro"],
+  IUDBEDR: ["interest rates", "Bank of England", "base rate"], IUDMNZC: ["gilt", "gilts", "borrowing costs"],
+  NVDA: ["Nvidia"], TSLA: ["Tesla", "Elon Musk"], AMZN: ["Amazon"], MSFT: ["Microsoft"], AAPL: ["Apple", "iPhone"],
+};
+const termsFor = (r) => [...new Set([r.name.replace(/\s*\(.*\)/, ""), ...(ALIASES[r.symbol] ?? [])])];
+
+const fmtTime = (min, key) => {
+  const d = new Date(min * 60000);
+  if (key === "1d") return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (key === "5d") return d.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+};
+const pct = (a, b) => (b ? ((a - b) / b) * 100 : null);
+const signed = (v) => (v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`);
+
+let dlg = null, cur = null, curRange = "1d";
+const isSheet = () => matchMedia("(max-width: 600px)").matches;
+
+function buildDialog() {
+  dlg = h("dialog", { id: "market", class: "mkd", "aria-labelledby": "mkd-name", tabindex: "-1" });
+  dlg.innerHTML = `
+    <div class="mkd-grab" aria-hidden="true"></div>
+    <header class="mkd-head">
+      <div class="mkd-title"><h2 id="mkd-name"></h2><span class="mkd-sym"></span></div>
+      <button class="icon-btn mkd-close" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="mkd-quote"><span class="mkd-price"></span><span class="mkd-today"></span></div>
+    <div class="seg" role="tablist" aria-label="Chart range"><span class="seg-pill" aria-hidden="true"></span></div>
+    <div class="mkd-chart">
+      <div class="mkd-readout" aria-live="polite"></div>
+      <div class="mkd-plot"></div>
+      <div class="mkd-cross" aria-hidden="true"><i></i><b></b></div>
+    </div>
+    <dl class="mkd-stats"></dl>
+    <section class="mkd-news"></section>`;
+  const seg = dlg.querySelector(".seg");
+  for (const [key, label] of RANGES) {
+    seg.append(h("button", { class: "seg-btn", role: "tab", "data-range": key, onclick: () => setRange(key) }, label));
+  }
+  dlg.querySelector(".mkd-close").addEventListener("click", () => closeDialog(dlg, closeMs()));
+  wireDialog(dlg, closeMs);
+  wireCrosshair();
+  wireSheetDrag();
+  document.body.append(dlg);
+}
+const closeMs = () => (isSheet() ? 350 : 150);
+
+export function openMarket(r) {
+  if (!dlg) buildDialog();
+  cur = r;
+  dlg.querySelector("#mkd-name").textContent = r.name;
+  dlg.querySelector(".mkd-sym").textContent = /^[A-Z]{1,5}(-[A-Z])?$/.test(r.symbol ?? "") && r.fmt !== "rate" ? r.symbol : ""; // companies only
+  dlg.querySelector(".mkd-price").textContent = fmtPrice(r);
+  dlg.querySelector(".mkd-today").replaceChildren(change(r), h("span", { class: "mkd-muted" }, r.fmt === "rate" ? " since last change" : " today"));
+  curRange = r.fmt === "rate" ? "6m" : "1d";
+  renderNews();
+  openDialog(dlg);
+  dlg.focus({ preventScroll: true }); // focus the sheet itself, not the close button
+  dlg.scrollTop = 0;
+  setRange(curRange, { snap: true });
+  loadHistory().then(() => cur === r && setRange(curRange, { redraw: false }), () => {}).finally(() => cur === r && updateSeg());
+  updateSeg();
+}
+
+function updateSeg() {
+  for (const b of dlg.querySelectorAll(".seg-btn")) {
+    const key = b.dataset.range;
+    const data = rangeSeries(cur, key);
+    b.disabled = data === null;
+    b.classList.toggle("loading", data === undefined);
+    b.title = data === null ? "No data for this range" : "";
+    b.setAttribute("aria-selected", String(key === curRange));
+  }
+}
+
+function setRange(key, { snap = false, redraw = true } = {}) {
+  curRange = key;
+  updateSeg();
+  const pill = dlg.querySelector(".seg-pill");
+  const btn = dlg.querySelector(`.seg-btn[data-range="${key}"]`);
+  if (snap) pill.classList.add("snap");
+  requestAnimationFrame(() => {
+    pill.style.width = `${btn.offsetWidth}px`;
+    pill.style.transform = `translateX(${btn.offsetLeft}px)`;
+    if (snap) { void pill.offsetWidth; pill.classList.remove("snap"); }
+  });
+  if (redraw || !dlg.querySelector(".mkd-plot svg")) drawChart();
+}
+
+let plot = null; // {t, c, lo, hi} of what is drawn, for the crosshair
+function drawChart() {
+  const data = rangeSeries(cur, curRange);
+  const host = dlg.querySelector(".mkd-plot");
+  const stats = dlg.querySelector(".mkd-stats");
+  if (!data || data.c.length < 2) {
+    plot = null;
+    host.replaceChildren(h("p", { class: "mkd-empty" }, data === undefined ? "Loading history…" : "No chart for this range yet."));
+    stats.replaceChildren();
+    dlg.querySelector(".mkd-readout").textContent = "";
+    return;
+  }
+  const W = 640, H = 240, P = 6;
+  const prev = curRange === "1d" && cur.prevClose != null && cur.fmt !== "rate" ? cur.prevClose : null;
+  let lo = Math.min(...data.c), hi = Math.max(...data.c);
+  if (prev != null) { lo = Math.min(lo, prev); hi = Math.max(hi, prev); }
+  const pad = (hi - lo || Math.abs(hi) * 0.01 || 1) * 0.08;
+  lo -= pad; hi += pad;
+  const x = (i) => P + ((W - 2 * P) * i) / (data.c.length - 1);
+  const y = (v) => H - P - ((H - 2 * P) * (v - lo)) / (hi - lo);
+  const first = data.c[0], last = data.c[data.c.length - 1];
+  const up = (curRange === "1d" && prev != null ? last - prev : last - first) >= 0;
+  const color = up ? "var(--up)" : "var(--down)";
+  const pts = data.c.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `
+    <defs><linearGradient id="mkd-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${color}" stop-opacity="0.28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${[0.25, 0.5, 0.75].map((f) => `<line class="mkd-grid" x1="0" x2="${W}" y1="${H * f}" y2="${H * f}"/>`).join("")}
+    ${prev != null ? `<line class="mk-prev" x1="0" x2="${W}" y1="${y(prev).toFixed(1)}" y2="${y(prev).toFixed(1)}"/>` : ""}
+    <polygon class="mkd-area" points="${P},${H} ${pts} ${W - P},${H}" fill="url(#mkd-fill)"/>
+    <polyline class="mkd-line" points="${pts}" pathLength="1" fill="none" stroke="${color}"/>`;
+  host.replaceChildren(svg);
+  plot = { ...data, lo, hi, H, color };
+
+  const label = { "1d": "today", "5d": "past 5 days", "1m": "past month", "6m": "past 6 months", "1y": "past year" }[curRange];
+  const base = curRange === "1d" && prev != null ? prev : first;
+  const rangeChg = cur.fmt === "rate" ? last - base : pct(last, base);
+  const chgText = cur.fmt === "rate" ? `${rangeChg > 0 ? "+" : rangeChg < 0 ? "−" : ""}${Math.abs(rangeChg).toFixed(2)} pp` : signed(rangeChg);
+  const readout = dlg.querySelector(".mkd-readout");
+  readout.dataset.idle = `${chgText} ${label}`;
+  readout.textContent = readout.dataset.idle;
+  readout.className = `mkd-readout ${rangeChg > 0 ? "up" : rangeChg < 0 ? "down" : ""}`;
+
+  const fmt = (v) => fmtPrice({ ...cur, price: v });
+  const rows = [["Open", fmt(first)], ["High", fmt(Math.max(...data.c))], ["Low", fmt(Math.min(...data.c))]];
+  if (prev != null) rows.push(["Prev close", fmt(prev)]);
+  rows.push([`Change (${RANGES.find(([k]) => k === curRange)[1]})`, chgText]);
+  stats.replaceChildren(...rows.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))));
+}
+
+// Pointer/touch crosshair: nearest point's price and time replace the range summary.
+function wireCrosshair() {
+  const box = dlg.querySelector(".mkd-chart");
+  const cross = dlg.querySelector(".mkd-cross");
+  const readout = dlg.querySelector(".mkd-readout");
+  const show = (e) => {
+    const area = dlg.querySelector(".mkd-plot svg");
+    if (!plot || !area) return;
+    const r = area.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const i = Math.round(f * (plot.c.length - 1));
+    const v = plot.c[i];
+    const yPx = ((plot.H - 6 - ((plot.H - 12) * (v - plot.lo)) / (plot.hi - plot.lo)) / plot.H) * r.height;
+    cross.style.setProperty("--x", `${(r.left - box.getBoundingClientRect().left) + (i / (plot.c.length - 1)) * r.width}px`);
+    cross.style.setProperty("--y", `${(r.top - box.getBoundingClientRect().top) + yPx}px`);
+    cross.style.setProperty("--c", plot.color);
+    cross.classList.add("on");
+    readout.textContent = `${fmtPrice({ ...cur, price: v })} · ${plot.t[i] ? fmtTime(plot.t[i], curRange) : ""}`;
+  };
+  const hide = () => { cross.classList.remove("on"); if (readout.dataset.idle) readout.textContent = readout.dataset.idle; };
+  box.addEventListener("pointermove", show);
+  box.addEventListener("pointerdown", show);
+  box.addEventListener("pointerleave", hide);
+  box.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") hide(); });
+}
+
+// iPhone sheet: drag the handle or header down to dismiss; it follows the finger, then
+// either closes or springs back (CSS transitions from wherever it was let go).
+function wireSheetDrag() {
+  let start = null, dy = 0;
+  const grab = (e) => {
+    if (!isSheet() || !e.target.closest(".mkd-grab, .mkd-head") || e.target.closest("button")) return;
+    start = e.clientY; dy = 0;
+    dlg.classList.add("dragging");
+    dlg.setPointerCapture?.(e.pointerId);
+  };
+  dlg.addEventListener("pointerdown", grab);
+  dlg.addEventListener("pointermove", (e) => {
+    if (start == null) return;
+    dy = Math.max(0, e.clientY - start);
+    dlg.style.transform = `translateY(${dy}px)`;
+  });
+  const end = () => {
+    if (start == null) return;
+    start = null;
+    dlg.classList.remove("dragging");
+    if (dy > 110) closeDialog(dlg, 350);
+    dlg.style.transform = "";
+  };
+  dlg.addEventListener("pointerup", end);
+  dlg.addEventListener("pointercancel", end);
+}
+
+function renderNews() {
+  const box = dlg.querySelector(".mkd-news");
+  const items = hooks.related(termsFor(cur));
+  box.replaceChildren(...(items.length && hooks.renderStory
+    ? [h("h3", { class: "section-title" }, "In the news"), ...items.map(hooks.renderStory)]
+    : []));
 }

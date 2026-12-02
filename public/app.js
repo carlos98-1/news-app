@@ -2,7 +2,8 @@
 // Cloudflare Worker when configured). All feed text goes in via textContent, never innerHTML.
 
 import { Taste } from "./taste.js";
-import { renderMarkets, stopMarkets, mountTicker, unmountTicker, redrawTicker } from "./markets.js";
+import { renderMarkets, stopMarkets, mountTicker, unmountTicker, redrawTicker, initMarketDetail } from "./markets.js";
+import { openDialog, closeDialog, wireDialog } from "./dialog.js";
 
 const $ = (sel) => document.querySelector(sel);
 const taste = new Taste();
@@ -610,19 +611,12 @@ $("#settingsBtn").addEventListener("click", () => {
   $("#syncToken").value = cfg.token ?? "";
   $("#syncStatus").textContent = "";
   renderFollows();
-  dlg.classList.remove("is-closing");
-  dlg.showModal();
-  requestAnimationFrame(() => dlg.classList.add("is-open"));
+  openDialog(dlg);
 });
-// Close quicker and quieter than the open (transitions-dev "modal"): Close button and Esc.
+// Close quicker and quieter than the open (transitions-dev "modal"): Close button, Esc, backdrop.
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
-function closeDialog() {
-  if (!dlg.open || dlg.classList.contains("is-closing")) return;
-  dlg.classList.replace("is-open", "is-closing");
-  setTimeout(() => { dlg.close(); dlg.classList.remove("is-closing"); }, REDUCED.matches ? 0 : 150);
-}
-dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(); });
-dlg.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); closeDialog(); });
+wireDialog(dlg);
+dlg.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); closeDialog(dlg); });
 $("#saveSettings").addEventListener("click", async (e) => {
   e.preventDefault();
   const url = $("#syncUrl").value.trim();
@@ -634,6 +628,16 @@ $("#saveSettings").addEventListener("click", async (e) => {
   localStorage.setItem(CFG_KEY, JSON.stringify({ url, token }));
   $("#syncStatus").textContent = "Syncing…";
   $("#syncStatus").textContent = await sync();
+});
+
+// Market pop-up: stories that mention the market or company, newest first, shown as normal cards.
+const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+initMarketDetail({
+  related(terms) {
+    const re = new RegExp(`(^|[^\\w])(${terms.map(escapeRe).join("|")})(?![\\w])`, "i");
+    return news.items.filter((i) => re.test(`${i.title} ${i.summary ?? ""}`)).sort((a, b) => b.date - a.date).slice(0, 6);
+  },
+  renderStory: card,
 });
 
 // Theme: Auto (follow the device) -> Light -> Dark, remembered on this device.

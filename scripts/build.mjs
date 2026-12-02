@@ -8,7 +8,7 @@ import { addWhy } from "./why.mjs";
 import { addImages } from "./images.mjs";
 import { notifyBig } from "./notify.mjs";
 import { updateReleases } from "./releases.mjs";
-import { getMarkets } from "./markets.mjs";
+import { getMarkets, getHistory } from "./markets.mjs";
 import { soapboxItems } from "./soapbox.mjs";
 
 const ROOT = new URL("../", import.meta.url);
@@ -232,6 +232,7 @@ export async function build({ now = Date.now() } = {}) {
   // Snapshot for hosts without the live /api/markets service (GitHub Pages).
   try {
     await writeJSON("public/data/markets.json", await getMarkets());
+    await writeJSON("public/data/history.json", await getHistory());
   } catch (e) {
     console.log(`Markets snapshot failed: ${e.message}`);
   }

@@ -1,7 +1,7 @@
 // Offline support: the app shell is served from cache (refreshed in the background),
 // news data is network-first with the last copy as the offline fallback.
-const CACHE = "feed-v10";
-const SHELL = ["./", "index.html", "app.js", "taste.js", "markets.js", "style.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-180.png"];
+const CACHE = "feed-v12";
+const SHELL = ["./", "index.html", "app.js", "taste.js", "markets.js", "dialog.js", "style.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-180.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

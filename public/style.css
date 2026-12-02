@@ -466,8 +466,87 @@ dialog.is-closing::backdrop { opacity: 0; transition-duration: var(--duration-qu
 .search input { transition: box-shadow var(--duration-fast) var(--ease-smooth-out), border-color var(--duration-fast) var(--ease-smooth-out); }
 .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 
+
+/* ---------- Market pop-up: centered on wide screens, bottom sheet on iPhone ---------- */
+.mk-open { cursor: pointer; }
+.mk-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tk-card.mk-open, .tk-row.mk-open { transition: background-color var(--duration-fast) var(--ease-smooth-out); }
+@media (hover: hover) { .tk-card.mk-open:hover, .tk-row.mk-open:hover { background: color-mix(in srgb, var(--text) 5%, transparent); } }
+
+dialog.mkd { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain; padding: 0 0 18px; }
+.mkd-grab { display: none; }
+.mkd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
+.mkd-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.mkd-title h2 { margin: 0; font-size: 22px; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkd-sym { color: var(--muted); font-weight: 600; font-size: 14px; }
+.mkd-close { margin: -6px -8px 0 0; }
+.mkd-quote { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 2px 20px 12px; font-variant-numeric: tabular-nums; }
+.mkd-price { font-size: 34px; font-weight: 750; letter-spacing: -0.02em; }
+.mkd-today .mk-chg { font-size: 15px; }
+.mkd-muted { color: var(--muted); font-size: 14px; }
+
+/* Range control: segmented buttons with a sliding pill (transitions-dev "tabs sliding"). */
+.seg { position: relative; display: flex; gap: 2px; margin: 0 20px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.seg-pill { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 9px; background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px var(--line);
+  transition: transform var(--duration-fast) var(--ease-smooth-out), width var(--duration-fast) var(--ease-smooth-out); }
+.seg-pill.snap { transition: none; }
+.seg-btn { position: relative; z-index: 1; flex: 1; border: 0; background: transparent; padding: 7px 0; border-radius: 9px; font-weight: 650; font-size: 14px; color: var(--muted);
+  transition: color var(--duration-fast) var(--ease-smooth-out); }
+.seg-btn[aria-selected="true"] { color: var(--text); }
+.seg-btn:disabled { opacity: 0.35; cursor: default; }
+/* History still loading: the label shimmers (transitions-dev "shimmer text"). */
+.seg-btn.loading { background: linear-gradient(90deg, var(--muted) 40%, var(--text) 50%, var(--muted) 60%) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.6s var(--ease-linear) infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+.mkd-chart { position: relative; margin: 14px 20px 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.mkd-readout { height: 20px; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--muted); }
+.mkd-readout.up { color: var(--up); }
+.mkd-readout.down { color: var(--down); }
+.mkd-plot { height: 240px; }
+.mkd-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mkd-grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mkd-plot .mk-prev { vector-effect: non-scaling-stroke; }
+.mkd-line { stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line var(--duration-slow) var(--ease-smooth-out) forwards; }
+.mkd-area { animation: fade-in var(--duration-slow) var(--ease-in-out) both; }
+@keyframes draw-line { to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+.mkd-empty { height: 100%; display: grid; place-items: center; margin: 0; color: var(--muted); }
+.mkd-cross { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--duration-quick) var(--ease-out); }
+.mkd-cross.on { opacity: 1; }
+.mkd-cross i { position: absolute; top: 20px; bottom: 0; left: var(--x); width: 1px; background: var(--muted); opacity: 0.5; }
+.mkd-cross b { position: absolute; left: var(--x); top: var(--y); width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+  background: var(--c); box-shadow: 0 0 0 3px var(--card); }
+
+.mkd-stats { display: flex; flex-wrap: wrap; gap: 1px; margin: 16px 20px 0; border-radius: 12px; overflow: hidden; background: var(--line); border: 1px solid var(--line); }
+.mkd-stats div { flex: 1 1 110px; background: var(--card); padding: 9px 12px; }
+dialog.mkd:focus { outline: none; }
+.mkd-stats dt { font-size: 12px; color: var(--muted); }
+.mkd-stats dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mkd-news { padding: 0 20px; }
+.mkd-news .section-title { margin: 22px 4px 8px; }
+
+/* iPhone: a sheet that slides up from the bottom (transitions-dev "panel reveal": 400ms in, 350ms out). */
+@media (max-width: 600px) {
+  dialog.mkd {
+    margin: auto 0 0; width: 100%; max-width: 100%; max-height: 90vh;
+    border-radius: 20px 20px 0 0; border-bottom: 0;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    opacity: 1; transform: translateY(100%);
+  }
+  dialog.mkd.is-open { opacity: 1; transform: translateY(0); transition: transform var(--duration-slow) var(--ease-smooth-out); }
+  dialog.mkd.is-closing { opacity: 1; transform: translateY(100%); transition: transform var(--duration-medium) var(--ease-smooth-out); }
+  dialog.mkd.dragging { transition: none; }
+  .mkd-grab { display: block; width: 40px; height: 5px; border-radius: 3px; margin: 8px auto 0; background: color-mix(in srgb, var(--muted) 50%, transparent); }
+  .mkd-head { padding-top: 10px; touch-action: none; }
+  .mkd-price { font-size: 30px; }
+  .mkd-plot { height: 200px; }
+}
+
 /* Everything above is decoration: people who ask for less motion get none of it. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important; }
   .ticker { scroll-behavior: auto; }
+  .mkd-line { stroke-dashoffset: 0; }
 }
