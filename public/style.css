@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #f6f5f1;
   --card: #ffffff;
   --text: #16161a;
@@ -17,28 +17,64 @@
   --c-economy: #218358;
   --c-uk: #c2410c;
   --c-releases: #d6409f;
+  --c-startups: #0e7490;
   --radius: 14px;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --up: #3dd68c;
-    --down: #ff6369;
-    --bg: #0d0d12;
-    --card: #17171e;
-    --text: #ececf1;
-    --muted: #9696a3;
-    --line: #26262f;
-    --why-bg: #2a2410;
-    --why-text: #f3d68a;
-    --c-ai: #849dff;
-    --c-methods: #c79bf2;
-    --c-music: #ff8589;
-    --c-politics: #70b8ff;
-    --c-economy: #4cc38a;
-    --c-uk: #ffa057;
-    --c-releases: #f38ac6;
-  }
+/* Dark palette: <html data-theme="dark">, set before first paint by index.html and the theme button. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --up: #3dd68c;
+  --down: #ff6369;
+  --bg: #0d0d12;
+  --card: #17171e;
+  --text: #ececf1;
+  --muted: #9696a3;
+  --line: #26262f;
+  --why-bg: #2a2410;
+  --why-text: #f3d68a;
+  --c-ai: #849dff;
+  --c-methods: #c79bf2;
+  --c-music: #ff8589;
+  --c-politics: #70b8ff;
+  --c-economy: #4cc38a;
+  --c-uk: #ffa057;
+  --c-releases: #f38ac6;
+  --c-startups: #4cc9e0;
+}
+
+/* Motion tokens from transitions-polish: every duration/easing below references these. */
+:root {
+  /* Durations */
+  --duration-stagger: 40ms;  /* per-item stagger offset */
+  --duration-micro: 80ms;  /* tooltip/path delay, shake segment, large stagger */
+  --duration-quick: 150ms;  /* modal/dropdown close, text swap, tooltip appear */
+  --duration-fast: 250ms;  /* icon swap, dropdown/modal open, tabs sliding, page slide */
+  --duration-medium: 350ms;  /* panel close, toast close */
+  --duration-slow: 400ms;  /* panel open, skeleton content reveal, input clear */
+  --duration-very-slow: 500ms;  /* emphasis moments, badge appear, text reveal, success check */
+  /* Easings */
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);  /* modal/dropdown/panel open + close, page slide, resize, position change */
+  --ease-in-out: ease-in-out;  /* icon swap, text swap, text reveal, skeleton reveal */
+  --ease-out: ease-out;  /* tooltip open / close */
+  --ease-linear: linear;  /* shimmer, skeleton pulse, spinner */
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);  /* badge pop open */
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);  /* bouncy hover-out (avatar return) */
+  /* Distances */
+  --distance-micro: 4px;  /* text swap */
+  --distance-small: 6px;  /* error shake (small segment) */
+  --distance-base: 8px;  /* badge diagonal reveal, page slide, error shake (large segment) */
+  --distance-medium: 12px;  /* text reveal */
+  --distance-large: 30px;  /* check badge appear */
+  /* Scales */
+  --scale-large: 0.96;  /* modal open / close */
+  --scale-medium: 0.97;  /* dropdown open */
+  --scale-small: 0.98;  /* tooltip open */
+  --scale-tiny: 0.99;  /* dropdown close */
+  /* Blur */
+  --blur-small: 2px;  /* panel reveal, icon swap, text swap, skeleton reveal, number pop-in */
+  --blur-medium: 3px;  /* page slide, text reveal */
+  --blur-large: 8px;  /* success check open */
 }
 
 * { box-sizing: border-box; }
@@ -62,8 +98,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   margin: 0 auto;
 }
 .brand { flex: 1; display: flex; align-items: baseline; gap: 10px; }
-.brand h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
-.brand span { font-size: 13px; }
+.brand h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; white-space: nowrap; flex: none; }
+.brand { min-width: 0; }
+.brand span { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .search { width: 220px; margin-right: 4px; }
 .search input {
   width: 100%; height: 36px;
@@ -73,7 +110,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font: inherit; font-size: 16px; /* 16px+ stops iOS zooming on focus */
   -webkit-appearance: none; appearance: none;
 }
-.search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (max-width: 560px) {
   .top { flex-wrap: wrap; row-gap: 8px; }
   .search { order: 10; flex: 1 0 100%; width: auto; margin: 0; }
@@ -87,7 +123,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .icon-btn:hover { background: var(--line); }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.icon-btn.spin svg { animation: spin 0.8s linear infinite; }
+.icon-btn.spin svg { animation: spin 0.8s var(--ease-linear) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .tabs {
@@ -100,22 +136,46 @@ button { font: inherit; color: inherit; cursor: pointer; }
   max-width: 760px; margin: 0 auto;
 }
 .tabs::-webkit-scrollbar { display: none; }
-.tab {
-  flex: none;
-  border: 1px solid var(--line);
-  background: var(--card);
+/* Soft edges hint that the tab row scrolls sideways. */
+.tabs { -webkit-mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 28px), transparent); }
+.tabs-track {
+  position: relative;
+  display: inline-flex; gap: 2px;
+  padding: 4px;
   border-radius: 999px;
-  padding: 7px 14px;
-  font-size: 14px; font-weight: 600;
-  white-space: nowrap;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
-.tab[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.tab .count { font-weight: 500; opacity: 0.6; margin-left: 4px; font-size: 12px; }
+.tabs-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 0;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px var(--line);
+  transition: transform var(--duration-fast) var(--ease-smooth-out), width var(--duration-fast) var(--ease-smooth-out);
+}
+.tabs-pill.snap { transition: none; }
+.tab {
+  position: relative; z-index: 1;
+  flex: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; background: transparent;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 14px; font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-smooth-out), transform var(--duration-quick) var(--ease-smooth-out);
+}
+.tab svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); }
+.tab[aria-selected="true"] svg { color: var(--cat, var(--accent)); }
+.tab .count { font-weight: 600; font-size: 11px; color: #fff; background: var(--accent); border-radius: 999px; padding: 0 6px; line-height: 17px; }
 
 .ptr {
   height: 0; overflow: hidden;
   text-align: center; font-size: 13px; color: var(--muted);
-  transition: height 0.15s;
+  transition: height var(--duration-quick) var(--ease-smooth-out);
 }
 .ptr.show { height: 32px; line-height: 32px; }
 
@@ -251,10 +311,6 @@ body.swiping .list { padding: 0; }
 .hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: auto; padding-top: 4px; }
 .sentinel { height: 1px; }
 
-@media (prefers-reduced-motion: reduce) {
-  .icon-btn.spin svg { animation: none; }
-  .ptr { transition: none; }
-}
 
 .shero { position: relative; }
 .shero.logo { background: var(--card); border: 1px solid var(--line); }
@@ -293,24 +349,43 @@ body.swiping .list { padding: 0; }
 /* ---------- For You markets ticker ---------- */
 .ticker {
   position: fixed; z-index: 5; background: var(--card); border-right: 1px solid var(--line);
-  overflow-y: auto; scrollbar-width: none; font-size: 0.8rem; padding: 4px 0;
+  overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+  font-size: 0.8rem; padding: 0 0 8px;
 }
-.ticker::-webkit-scrollbar { display: none; }
-.tk-group { margin: 10px 12px 2px; font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.ticker::-webkit-scrollbar { width: 8px; }
+.ticker::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 45%, transparent); border-radius: 8px; border: 2px solid var(--card); }
+.ticker.strip::-webkit-scrollbar { display: none; }
+.tk-group {
+  position: sticky; top: 0; z-index: 1;
+  margin: 0; padding: 12px 16px 6px;
+  font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted);
+  background: var(--card);
+  box-shadow: 0 1px 0 var(--line);
+}
+.tk-card { display: grid; gap: 2px; padding: 10px 16px 12px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.tk-card:last-of-type { border-bottom: 0; }
+.tk-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tk-top .tk-name { font-size: 0.92rem; }
+.tk-top .tk-price { font-size: 0.95rem; font-weight: 700; }
+.tk-sub { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 0.75rem; }
+.tk-sub span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-spark.wide { display: block; width: 100%; height: 44px; margin-top: 6px; }
+.mk-spark.wide polyline { vector-effect: non-scaling-stroke; stroke-width: 1.75; }
+.mk-spark.wide .mk-area { stroke: none; opacity: 0.12; }
 .tk-row { display: grid; grid-template-columns: minmax(4.6em, 1fr) auto auto 38px; align-items: center; gap: 5px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
 .tk-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tk-price { text-align: right; }
 .ticker .mk-chg { font-size: 0.75rem; min-width: 4.9em; text-align: right; }
 .mk-spark.mini { width: 38px; height: 14px; }
-.tk-note { margin: 8px 12px; color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
+.tk-note { margin: 10px 16px 0; color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
 .tk-msg { margin: 12px; color: var(--muted); }
 .ticker.strip { border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; padding: 0; }
-.ticker.strip .tk-track { display: flex; align-items: center; width: max-content; height: 100%; animation: tk-scroll 240s linear infinite; }
+.ticker.strip .tk-track { display: flex; align-items: center; width: max-content; height: 100%; animation: tk-scroll 240s var(--ease-linear) infinite; }
 .ticker.strip:hover .tk-track, .ticker.strip:focus-within .tk-track { animation-play-state: paused; }
 .ticker.strip .tk-row { display: flex; flex: none; gap: 6px; padding: 0 12px; }
 .ticker.strip .tk-note { margin: 0 12px; }
 @keyframes tk-scroll { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .ticker.strip .tk-track { animation: none; } }
 
 /* iPhone: comfortable tap targets, and keep clear of the notch in landscape. */
 @media (pointer: coarse) {
@@ -319,4 +394,80 @@ body.swiping .list { padding: 0; }
 .top, .tabs, .list {
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
+}
+
+/* ---------- Theme button: auto / light / dark icon swap (transitions-dev 09) ---------- */
+.icon-swap { display: inline-grid; }
+.icon-swap svg { grid-area: 1 / 1; opacity: 0; filter: blur(var(--blur-small)); transform: scale(0.25);
+  transition: opacity var(--duration-fast) var(--ease-in-out), filter var(--duration-fast) var(--ease-in-out), transform var(--duration-fast) var(--ease-in-out); }
+.icon-swap[data-state="auto"] [data-icon="auto"],
+.icon-swap[data-state="light"] [data-icon="light"],
+.icon-swap[data-state="dark"] [data-icon="dark"] { opacity: 1; filter: blur(0); transform: scale(1); }
+/* Colours ease across when the theme changes (a fade only: no blur on theme changes). */
+html.theme-fade, html.theme-fade * {
+  transition: background-color var(--duration-fast) var(--ease-in-out), color var(--duration-fast) var(--ease-in-out),
+    border-color var(--duration-fast) var(--ease-in-out), fill var(--duration-fast) var(--ease-in-out) !important;
+}
+
+/* ---------- Content entering: stagger reveal when switching sections (transitions-dev 18) ---------- */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(var(--distance-base)); filter: blur(var(--blur-medium)); }
+}
+.list.animate > *:not(.swipe), .list.animate .scard:first-child, .list.animate .markets > * {
+  animation: rise-in var(--duration-fast) var(--ease-smooth-out) both;
+  animation-delay: calc(min(var(--i, 0), 7) * var(--duration-stagger));
+}
+
+/* ---------- Loading skeleton, cross-fades into the stories (transitions-dev 14) ---------- */
+.skel-card { display: grid; gap: 8px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.skel-card i { display: block; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--text) 9%, transparent);
+  animation: skel-pulse 1.4s var(--ease-linear) infinite; }
+.skel-card i:nth-child(1) { width: 30%; height: 10px; }
+.skel-card i:nth-child(2) { width: 92%; height: 16px; }
+.skel-card i:nth-child(3) { width: 70%; height: 16px; }
+.skel-card i:nth-child(4) { width: 55%; }
+@keyframes skel-pulse { 50% { opacity: 0.45; } }
+
+/* ---------- Settings dialog open / close (transitions-dev 06) ---------- */
+dialog { opacity: 0; transform: scale(var(--scale-large)); }
+dialog.is-open { opacity: 1; transform: scale(1);
+  transition: opacity var(--duration-fast) var(--ease-smooth-out), transform var(--duration-fast) var(--ease-smooth-out); }
+dialog.is-closing { opacity: 0; transform: scale(var(--scale-tiny));
+  transition: opacity var(--duration-quick) var(--ease-smooth-out), transform var(--duration-quick) var(--ease-smooth-out); }
+dialog::backdrop { opacity: 0; transition: opacity var(--duration-fast) var(--ease-smooth-out); }
+dialog.is-open::backdrop { opacity: 1; }
+dialog.is-closing::backdrop { opacity: 0; transition-duration: var(--duration-quick); }
+
+/* ---------- Save pop (transitions-dev 03 badge pop) ---------- */
+@keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.save.just-saved svg, .save-chip.just-saved { animation: pop var(--duration-very-slow) var(--ease-bounce); }
+
+/* ---------- Market prices: changed numbers rise or fall in (transitions-dev 36) ---------- */
+@keyframes tick-from-below { from { opacity: 0; transform: translateY(var(--distance-micro)); filter: blur(var(--blur-small)); } }
+@keyframes tick-from-above { from { opacity: 0; transform: translateY(calc(-1 * var(--distance-micro))); filter: blur(var(--blur-small)); } }
+.mk-price, .tk-price { display: inline-block; }
+.tick-up { animation: tick-from-below var(--duration-slow) var(--ease-in-out); color: var(--up); }
+.tick-down { animation: tick-from-above var(--duration-slow) var(--ease-in-out); color: var(--down); }
+.tick-up, .tick-down { transition: color var(--duration-very-slow) var(--ease-in-out) 1.2s; }
+
+/* ---------- Hover and press micro-motion (design-taste-frontend house rule 5) ---------- */
+.card, .release, .mk-tile, .mk-stock { transition: transform var(--duration-fast) var(--ease-smooth-out), box-shadow var(--duration-fast) var(--ease-smooth-out), border-color var(--duration-fast) var(--ease-smooth-out); }
+.shero img { transition: transform var(--duration-slow) var(--ease-smooth-out); }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover, .release:hover, .mk-tile:hover, .mk-stock:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.25);
+    border-color: color-mix(in srgb, var(--cat, var(--muted)) 35%, var(--line));
+  }
+  .scard:hover .shero img { transform: scale(1.02); }
+}
+.icon-btn, .chip, .mk-btn, .save, .settings menu button { transition: transform var(--duration-quick) var(--ease-smooth-out), background-color var(--duration-fast) var(--ease-smooth-out); }
+.icon-btn:active, .chip:active, .mk-btn:active, .save:active, .tab:active, .settings menu button:active { transform: scale(0.94); }
+.search input { transition: box-shadow var(--duration-fast) var(--ease-smooth-out), border-color var(--duration-fast) var(--ease-smooth-out); }
+.search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* Everything above is decoration: people who ask for less motion get none of it. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important; }
+  .ticker { scroll-behavior: auto; }
 }

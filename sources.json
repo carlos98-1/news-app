@@ -2,6 +2,24 @@
   "maxAgeDays": 7,
   "categories": [
     {
+      "id": "startups",
+      "name": "Startups & VC",
+      "feeds": [
+        {
+          "name": "Soapbox",
+          "type": "soapbox",
+          "url": "https://www.soapbox.vc/sitemap.xml",
+          "max": 20
+        },
+        {
+          "name": "Soapbox Weekly",
+          "url": "https://newsletter.soapbox.vc/feed",
+          "max": 2
+        }
+      ],
+      "maxAgeDays": 14
+    },
+    {
       "id": "ai",
       "name": "AI & Tech",
       "feeds": [
@@ -262,6 +280,10 @@
     {
       "match": "\\b(new album|surprise album|announces album|tracklist|first[- ]week|debuts at no\\.? ?1|number one|sales|chart)\\b",
       "weight": 15
+    },
+    {
+      "match": "\\b(Series [A-C]|seed round|pre-seed|raises? £\\d+m|lands? £\\d+m)\\b",
+      "weight": 10
     }
   ],
   "big": [
@@ -270,6 +292,7 @@
     "\\b(Anthropic|OpenAI|Google|Meta) (launch|launches|release|releases|unveils|announces)\\b",
     "\\b(Claude|GPT|Gemini) ?\\d[\\d.]*\\b.*\\b(launch|released?|out now|available)\\b",
     "\\b(interest rates?) (cut|rise|raised|held)\\b",
-    "\\b(general election|budget|tuition fees|student loan)\\b"
+    "\\b(general election|budget|tuition fees|student loan)\\b",
+    "\\b(raises?|lands?|closes?|secures?) (a )?£(\\d{3}|[5-9]\\d)m\\b"
   ]
 }

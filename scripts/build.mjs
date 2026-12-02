@@ -9,6 +9,7 @@ import { addImages } from "./images.mjs";
 import { notifyBig } from "./notify.mjs";
 import { updateReleases } from "./releases.mjs";
 import { getMarkets } from "./markets.mjs";
+import { soapboxItems } from "./soapbox.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const at = (rel) => new URL(rel, ROOT);
@@ -106,7 +107,8 @@ export function parseFeed(xml) {
   throw new Error("not an RSS/Atom feed");
 }
 
-async function fetchFeed(feed) {
+async function fetchFeed(feed, st) {
+  if (feed.type === "soapbox") return soapboxItems(feed, (st.soapbox ??= {}));
   const res = await fetch(feed.url, {
     headers: { "user-agent": UA, accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5" },
     signal: AbortSignal.timeout(20_000),
@@ -140,7 +142,7 @@ export async function build({ now = Date.now() } = {}) {
   const maxAge = (sources.maxAgeDays ?? 7) * DAY;
 
   const jobs = sources.categories.flatMap((cat) => cat.feeds.map((feed) => ({ cat, feed })));
-  const results = await Promise.allSettled(jobs.map((j) => fetchFeed(j.feed)));
+  const results = await Promise.allSettled(jobs.map((j) => fetchFeed(j.feed, st)));
 
   const failed = [];
   const items = [];
@@ -175,7 +177,7 @@ export async function build({ now = Date.now() } = {}) {
       const firstSeen = (st.seen[id] ??= now);
       const parsed = Date.parse(raw.date);
       const date = Number.isFinite(parsed) ? Math.min(parsed, now) : firstSeen;
-      if (now - date > maxAge) continue;
+      if (now - date > (cat.maxAgeDays ? cat.maxAgeDays * DAY : maxAge)) continue;
 
       const ageH = (now - date) / 36e5;
       const score = Math.round(100 * Math.exp(-ageH / 24) + boosts.reduce((s, b) => s + (b.re.test(hay) ? b.weight : 0), 0));

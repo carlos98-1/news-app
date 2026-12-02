@@ -43,7 +43,8 @@ function change(r) {
 
 function spark(r, size) {
   const pts = r.points ?? [];
-  if (pts.length < 2) return h("span", { class: size ? "mk-spark mini" : "mk-spark" });
+  const cls = size?.wide ? "mk-spark wide" : size ? "mk-spark mini" : "mk-spark";
+  if (pts.length < 2) return h("span", { class: cls });
   const W = size?.w ?? 80, H = size?.h ?? 28, P = 2;
   let lo = Math.min(...pts), hi = Math.max(...pts);
   const hasPrev = r.prevClose != null && r.prevClose >= lo * 0.995 && r.prevClose <= hi * 1.005 && r.fmt !== "rate";
@@ -55,7 +56,8 @@ function spark(r, size) {
   svg.setAttribute("width", W);
   svg.setAttribute("height", H);
   svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", size ? "mk-spark mini" : "mk-spark");
+  svg.setAttribute("class", cls);
+  if (size?.wide) svg.setAttribute("preserveAspectRatio", "none");
   if (hasPrev) {
     const l = document.createElementNS(SVG, "line");
     for (const [k, v] of [["x1", 0], ["x2", W], ["y1", y(r.prevClose)], ["y2", y(r.prevClose)], ["class", "mk-prev"]]) l.setAttribute(k, v);
@@ -63,7 +65,15 @@ function spark(r, size) {
   }
   const up = (r.changePct ?? r.change ?? pts[pts.length - 1] - pts[0]) >= 0;
   const line = document.createElementNS(SVG, "polyline");
-  line.setAttribute("points", pts.map((v, i) => `${(P + ((W - 2 * P) * i) / (pts.length - 1)).toFixed(1)},${y(v)}`).join(" "));
+  const coords = pts.map((v, i) => `${(P + ((W - 2 * P) * i) / (pts.length - 1)).toFixed(1)},${y(v)}`);
+  if (size?.wide) {
+    const area = document.createElementNS(SVG, "polygon");
+    area.setAttribute("points", `${P},${H} ${coords.join(" ")} ${W - P},${H}`);
+    area.setAttribute("class", "mk-area");
+    area.setAttribute("fill", (r.changePct ?? r.change ?? pts[pts.length - 1] - pts[0]) >= 0 ? "var(--up)" : "var(--down)");
+    svg.append(area);
+  }
+  line.setAttribute("points", coords.join(" "));
   line.setAttribute("fill", "none");
   line.setAttribute("stroke", up ? "var(--up)" : "var(--down)");
   line.setAttribute("stroke-width", "1.5");
@@ -73,15 +83,22 @@ function spark(r, size) {
   return svg;
 }
 
+// Prices that changed in the latest refresh, keyed by symbol/name: 1 up, -1 down.
+let moved = new Map();
+const priceEl = (r, cls = "mk-price") => {
+  const dir = moved.get(r.symbol ?? r.name);
+  return h("span", { class: dir ? `${cls} ${dir > 0 ? "tick-up" : "tick-down"}` : cls }, fmtPrice(r));
+};
+
 const tile = (r) => h("div", { class: "mk-tile" },
   h("div", { class: "mk-name" }, r.name),
-  h("div", { class: "mk-price" }, fmtPrice(r)),
+  priceEl(r),
   h("div", { class: "mk-row" }, change(r), spark(r)));
 
 const stockRow = (r) => h("div", { class: "mk-stock" },
   h("div", { class: "mk-id" }, h("b", {}, r.symbol), h("span", { class: "mk-sub" }, r.name)),
   spark(r),
-  h("div", { class: "mk-pc" }, h("div", { class: "mk-price" }, fmtPrice(r)), change(r)));
+  h("div", { class: "mk-pc" }, priceEl(r), change(r)));
 
 function drawTab() {
   if (!host) return;
@@ -112,6 +129,12 @@ const tickRow = (r, stock) => h("div", { class: "tk-row", title: r.name },
   change(r),
   spark(r, { w: 44, h: 14 }));
 
+// Column row: name and price, then change and full name, then a full-width chart.
+const tickCard = (r, stock) => h("div", { class: "tk-card", title: r.name },
+  h("div", { class: "tk-top" }, h("span", { class: "tk-name" }, stock ? r.symbol : r.name), priceEl(r, "tk-price")),
+  h("div", { class: "tk-sub" }, h("span", {}, stock ? r.name : ""), change(r)),
+  spark(r, { w: 300, h: 44, wide: true }));
+
 function drawTicker() {
   if (!tickerHost) return;
   if (!data) {
@@ -128,7 +151,7 @@ function drawTicker() {
   }
   const keep = tickerHost.scrollTop;
   tickerHost.replaceChildren(
-    ...data.groups.flatMap((g) => [h("h3", { class: "tk-group" }, g.name), ...g.rows.map((r) => tickRow(r, g.kind === "stock"))]),
+    ...data.groups.flatMap((g) => [h("h3", { class: "tk-group" }, g.name), ...g.rows.map((r) => tickCard(r, g.kind === "stock"))]),
     h("p", { class: "tk-note" }, note));
   tickerHost.scrollTop = keep;
 }
@@ -147,13 +170,19 @@ async function getQuotes() {
 
 async function fetchData() {
   try {
-    data = await getQuotes();
+    const next = await getQuotes();
+    const before = new Map((data?.groups ?? []).flatMap((g) => g.rows.map((r) => [r.symbol ?? r.name, r.price])));
+    moved = new Map(next.groups.flatMap((g) => g.rows
+      .filter((r) => before.has(r.symbol ?? r.name) && before.get(r.symbol ?? r.name) !== r.price)
+      .map((r) => [r.symbol ?? r.name, r.price > before.get(r.symbol ?? r.name) ? 1 : -1])));
+    data = next;
     loadedAt = Date.now();
     failed = false;
   } catch {
     if (!data) failed = true;
   }
   for (const fn of subs) fn();
+  moved = new Map(); // animate a change once, not on every later redraw
 }
 
 function load(force) {

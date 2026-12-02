@@ -212,6 +212,13 @@ window.feed = {
 
 // ---------- rendering ----------
 
+function popSaved(btn) {
+  btn.classList.remove("just-saved");
+  void btn.offsetWidth; // restart the animation if tapped again
+  btn.classList.add("just-saved");
+  btn.addEventListener("animationend", () => btn.classList.remove("just-saved"), { once: true });
+}
+
 function card(item) {
   const saved = isSaved(item.id);
   const isNew = Boolean(lastVisit) && item.firstSeen > lastVisit;
@@ -224,6 +231,7 @@ function card(item) {
       e.preventDefault();
       const now = toggleSave(item);
       syncCardState(item.id);
+      if (now) popSaved(saveBtn);
       native?.postMessage({ type: "saved", id: item.id, saved: now });
       if (tab === "saved" && !now) render();
     },
@@ -285,6 +293,22 @@ function renderReleases() {
   return nodes.length ? nodes : [el("p", { class: "empty" }, "No releases yet. Check back after the next update.")];
 }
 
+// One line icon per section (24px grid, stroked like the header buttons).
+const TAB_ICONS = {
+  foryou: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z",
+  startups: "M3 17l6-6 4 4 8-8M15 7h6v6",
+  ai: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+  methods: "M8 8l-5 4 5 4M16 8l5 4-5 4M13.5 5l-3 14",
+  music: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  releases: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  politics: "M3 21h18M5 21V11M9.5 21V11M14.5 21V11M19 21V11M2 11l10-7 10 7z",
+  economy: "M4 20V12M10 20V6M16 20v-9M22 20H2",
+  uk: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+  markets: "M3 12h4l3-8 4 16 3-8h4",
+  saved: "M6 3h12v18l-6-4.5L6 21z",
+};
+
+let tabsKey = "";
 function renderTabs() {
   const tabs = [
     { id: "foryou", name: "For You" },
@@ -299,18 +323,45 @@ function renderTabs() {
   tabs.splice(eco >= 0 ? eco + 1 : tabs.length, 0, { id: "markets", name: "Markets" });
   if (!tabs.some((t) => t.id === tab)) tab = "foryou";
 
-  tabsEl.replaceChildren(...tabs.map((t) => {
-    const fresh = Boolean(lastVisit) && !["foryou", "saved", "releases", "markets"].includes(t.id)
-      ? news.items.filter((i) => i.cat === t.id && i.firstSeen > lastVisit).length : 0;
-    return el("button", {
-      class: "tab", role: "tab", id: `tab-${t.id}`,
-      "aria-selected": String(t.id === tab),
-      "aria-controls": "list",
-      onclick: () => { tab = t.id; history.replaceState(null, "", `#${t.id}`); renderTabs(); render(); scrollTo({ top: 0 }); },
-    }, t.name, fresh ? el("span", { class: "count" }, String(fresh)) : null);
-  }));
-  document.getElementById(`tab-${tab}`)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  const fresh = (id) => Boolean(lastVisit) && !["foryou", "saved", "releases", "markets"].includes(id)
+    ? news.items.filter((i) => i.cat === id && i.firstSeen > lastVisit).length : 0;
+  const key = tabs.map((t) => `${t.id}:${t.name}:${fresh(t.id)}`).join("|");
+  if (key !== tabsKey) {
+    tabsKey = key;
+    tabsEl.replaceChildren(el("div", { class: "tabs-track" },
+      el("span", { class: "tabs-pill snap", "aria-hidden": "true" }),
+      tabs.map((t) => el("button", {
+        class: "tab", role: "tab", id: `tab-${t.id}`,
+        style: `--cat: var(--c-${t.id === "markets" ? "economy" : t.id === "saved" ? "music" : t.id === "foryou" ? "methods" : t.id})`,
+        "aria-controls": "list",
+        onclick: () => {
+          if (tab === t.id) return scrollTo({ top: 0, behavior: "smooth" });
+          tab = t.id;
+          history.replaceState(null, "", `#${t.id}`);
+          selectTab();
+          render({ animate: true });
+          scrollTo({ top: 0 });
+        },
+      }, TAB_ICONS[t.id] ? svg(TAB_ICONS[t.id]) : null, t.name, fresh(t.id) ? el("span", { class: "count" }, String(fresh(t.id))) : null)),
+    ));
+  }
+  selectTab({ snap: true }); // only a click on a tab animates the pill
 }
+
+// Moves the pill under the active tab (transitions-dev "tabs sliding"). The first placement
+// and resizes snap without animating, so the pill never slides in from the left edge.
+function selectTab({ snap = false } = {}) {
+  for (const b of tabsEl.querySelectorAll(".tab")) b.setAttribute("aria-selected", String(b.id === `tab-${tab}`));
+  const pill = tabsEl.querySelector(".tabs-pill");
+  const active = document.getElementById(`tab-${tab}`);
+  if (!pill || !active) return;
+  if (snap) pill.classList.add("snap");
+  pill.style.width = `${active.offsetWidth}px`;
+  pill.style.transform = `translateX(${active.offsetLeft}px)`;
+  if (snap) { void pill.offsetWidth; pill.classList.remove("snap"); }
+  active.scrollIntoView({ inline: "nearest", block: "nearest", behavior: snap ? "auto" : "smooth" });
+}
+addEventListener("resize", () => selectTab({ snap: true }));
 
 // ---------- endless personalised feeds (For You swipe feed) ----------
 
@@ -355,6 +406,7 @@ function swipeCard({ item, explore }) {
       const now = toggleSave(item);
       saveBtn.setAttribute("aria-pressed", String(now));
       saveBtn.textContent = now ? "★ Saved" : "☆ Save";
+      if (now) popSaved(saveBtn);
       native?.postMessage({ type: "saved", id: item.id, saved: now });
     },
   }, isSaved(item.id) ? "★ Saved" : "☆ Save");
@@ -428,7 +480,7 @@ function leaveSwipe() {
 }
 
 // The swipe area fills the window below the tabs; markets sit in a left column (wide) or a top strip (narrow).
-const TICKER_W = 260, STRIP_H = 34;
+const TICKER_W = 340, STRIP_H = 34;
 function placeSwipe() {
   const box = listEl.querySelector(".swipe");
   const aside = document.querySelector("aside.ticker");
@@ -468,7 +520,12 @@ addEventListener("keydown", (e) => {
   else if (e.key === "s" || e.key === "S") { e.preventDefault(); cur.querySelector(".save-chip").click(); }
 });
 
-function render() {
+function render({ animate = false } = {}) {
+  listEl.classList.remove("animate");
+  if (animate) requestAnimationFrame(() => {
+    [...listEl.children, ...listEl.querySelectorAll(".markets > *")].forEach((c, i) => c.style.setProperty("--i", i));
+    listEl.classList.add("animate");
+  });
   listEl.setAttribute("aria-labelledby", `tab-${tab}`);
   document.body.classList.toggle("swiping", tab === "foryou");
   if (tab !== "markets") stopMarkets();
@@ -502,7 +559,8 @@ async function load() {
     if (n.status === "rejected" && !news.items.length) throw n.reason;
     $("#updated").textContent = news.updated ? `updated ${ago(news.updated)} ago` : "";
     renderTabs();
-    render();
+    render({ animate: listEl.getAttribute("aria-busy") === "true" }); // first load: skeleton -> stories
+    listEl.removeAttribute("aria-busy");
   } catch (e) {
     listEl.replaceChildren(el("p", { class: "empty" }, `Couldn't load the news (${e.message}).`));
   } finally {
@@ -552,8 +610,19 @@ $("#settingsBtn").addEventListener("click", () => {
   $("#syncToken").value = cfg.token ?? "";
   $("#syncStatus").textContent = "";
   renderFollows();
+  dlg.classList.remove("is-closing");
   dlg.showModal();
+  requestAnimationFrame(() => dlg.classList.add("is-open"));
 });
+// Close quicker and quieter than the open (transitions-dev "modal"): Close button and Esc.
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
+function closeDialog() {
+  if (!dlg.open || dlg.classList.contains("is-closing")) return;
+  dlg.classList.replace("is-open", "is-closing");
+  setTimeout(() => { dlg.close(); dlg.classList.remove("is-closing"); }, REDUCED.matches ? 0 : 150);
+}
+dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(); });
+dlg.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); closeDialog(); });
 $("#saveSettings").addEventListener("click", async (e) => {
   e.preventDefault();
   const url = $("#syncUrl").value.trim();
@@ -566,6 +635,35 @@ $("#saveSettings").addEventListener("click", async (e) => {
   $("#syncStatus").textContent = "Syncing…";
   $("#syncStatus").textContent = await sync();
 });
+
+// Theme: Auto (follow the device) -> Light -> Dark, remembered on this device.
+// index.html sets data-theme before first paint; this keeps it in step afterwards.
+const THEMES = ["auto", "light", "dark"];
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme({ fade = false } = {}) {
+  const pref = THEMES.includes(localStorage.getItem("theme")) ? localStorage.getItem("theme") : "auto";
+  const dark = pref === "dark" || (pref === "auto" && darkQuery.matches);
+  const root = document.documentElement;
+  if (fade && !REDUCED.matches) {
+    root.classList.add("theme-fade");
+    clearTimeout(applyTheme.t);
+    applyTheme.t = setTimeout(() => root.classList.remove("theme-fade"), 300);
+  }
+  root.dataset.theme = dark ? "dark" : "light";
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? "#0d0d12" : "#f6f5f1";
+  const label = `Theme: ${pref[0].toUpperCase()}${pref.slice(1)}`;
+  const btn = $("#themeBtn");
+  btn.querySelector(".icon-swap").dataset.state = pref;
+  btn.setAttribute("aria-label", label);
+  btn.title = label;
+}
+$("#themeBtn").addEventListener("click", () => {
+  const cur = localStorage.getItem("theme") || "auto";
+  localStorage.setItem("theme", THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+  applyTheme({ fade: true });
+});
+darkQuery.addEventListener("change", () => applyTheme({ fade: true }));
+applyTheme();
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 load();

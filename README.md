@@ -2,6 +2,7 @@
 
 A home-screen web app for iPhone and Mac. It covers:
 
+- **Startups & VC**: the latest UK funding rounds from [Soapbox](https://www.soapbox.vc) (read from its sitemap, since it has no RSS)
 - **AI & Tech**
 - **AI Methods** (Claude Code, agents, MCP, prompting)
 - **Music**: all genres except country, with UK and underground rap weighted up
@@ -30,6 +31,8 @@ For You is the full-screen swipe feed My News opens on: one story at a time (↓
 - The feed never ends: unseen stories first, then the best of what you've seen.
 
 Everything is stored on the device only.
+
+The ◐ button in the header switches the theme: Auto (follows your device), Light or Dark. It is remembered on each device. Motion uses the transitions.dev token scale (`--duration-*`, `--ease-*` in `public/style.css`) and switches off when the device asks for reduced motion.
 
 ## Markets
 - The Markets tab shows the top 50 S&P 500 stocks (by size), indices (S&P 500, Nasdaq, Dow, FTSE 100), commodities (gold, silver, WTI and Brent oil, natural gas), crypto (BTC, ETH), GBP/USD, GBP/EUR, the UK 10-year gilt yield and the Bank of England rate.
