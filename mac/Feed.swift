@@ -341,7 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         buildMenu()
         window = NSWindow(contentViewController: controller)
         window.title = "My News"
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable] // no .fullSizeContentView: the panel toolbar must sit below the titlebar to be clickable
         window.titlebarAppearsTransparent = false
         window.setContentSize(NSSize(width: 1400, height: 900))
         window.minSize = NSSize(width: 360, height: 400)
