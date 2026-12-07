@@ -151,17 +151,26 @@ function drawTicker() {
   }
   const time = new Date(data.updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
   const note = `~15 min delayed · ${time}`;
-  if (tickerHost.classList.contains("strip")) {
-    const items = () => data.groups.flatMap((g) => g.rows.map((r) => tickRow(r, g.kind === "stock")));
-    const track = h("div", { class: "tk-track" }, h("span", { class: "tk-note" }, note), ...items(), h("span", { class: "tk-note", "aria-hidden": "true" }, note), ...items());
-    tickerHost.replaceChildren(track);
-    return;
-  }
+  // Both layouts scroll by themselves: the content twice over, slid by half its length on a loop.
+  const strip = tickerHost.classList.contains("strip");
+  const once = () => strip
+    ? [h("span", { class: "tk-note" }, note), ...data.groups.flatMap((g) => g.rows.map((r) => tickRow(r, g.kind === "stock")))]
+    : [h("p", { class: "tk-note" }, note), ...data.groups.flatMap((g) => [h("h3", { class: "tk-group" }, g.name), ...g.rows.map((r) => tickCard(r, g.kind === "stock"))])];
+  // The repeat stays clickable (it's on screen half the time) but out of the tab order and screen readers.
+  const copy = h("div", { class: "tk-copy", "aria-hidden": "true" }, ...once());
+  for (const n of copy.querySelectorAll("[tabindex]")) n.tabIndex = -1;
+  const track = h("div", { class: "tk-track" }, h("div", { class: "tk-copy" }, ...once()), copy);
+  const rows = data.groups.reduce((n, g) => n + g.rows.length, 0);
+  track.style.setProperty("--tk-dur", `${rows * 2.5}s`); // column: about one card every 2.5s
+  // A quote refresh replaces the track: carry on from the same point instead of jumping back.
+  const was = tickerHost.querySelector(".tk-track")?.getAnimations()[0];
+  const at = was?.currentTime, wasStrip = tickerHost.dataset.layout === "strip";
   const keep = tickerHost.scrollTop;
-  tickerHost.replaceChildren(
-    ...data.groups.flatMap((g) => [h("h3", { class: "tk-group" }, g.name), ...g.rows.map((r) => tickCard(r, g.kind === "stock"))]),
-    h("p", { class: "tk-note" }, note));
+  tickerHost.replaceChildren(track);
+  tickerHost.dataset.layout = strip ? "strip" : "column";
   tickerHost.scrollTop = keep;
+  const now = track.getAnimations()[0];
+  if (now && at != null && wasStrip === strip) now.currentTime = at;
 }
 
 // Live from the Mac service; online (GitHub Pages) there is no service, so use the

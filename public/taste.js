@@ -46,15 +46,17 @@ export class Taste {
     this.weights = saved.weights ?? {}; // feature -> {w, t}
     this.follows = saved.follows ?? []; // [{type: "source"|"topic", value}]
     this.seen = saved.seen ?? {}; // id -> time it was shown long enough to count
+    this.liked = saved.liked ?? {}; // id -> time you tapped the heart
     const cutoff = this.now() - 14 * 864e5;
     for (const [id, t] of Object.entries(this.seen)) if (t < cutoff) delete this.seen[id];
+    for (const [id, t] of Object.entries(this.liked)) if (t < this.now() - 30 * 864e5) delete this.liked[id];
   }
 
   save() {
     // Drop weights that have faded to nothing so storage stays small.
     const now = this.now();
     for (const [f, e] of Object.entries(this.weights)) if (Math.abs(decayed(e, now)) < 0.01) delete this.weights[f];
-    this.storage?.setItem(KEY, JSON.stringify({ weights: this.weights, follows: this.follows, seen: this.seen }));
+    this.storage?.setItem(KEY, JSON.stringify({ weights: this.weights, follows: this.follows, seen: this.seen, liked: this.liked }));
   }
 
   // ---------- learning ----------
@@ -79,6 +81,17 @@ export class Taste {
   readDwell(item, ms) {
     this.seen[item.id] = this.now();
     this.nudge(item, clamp(Math.log2(Math.max(ms, 1000) / 10_000), -0.5, 2));
+  }
+
+  isLiked(id) { return id in this.liked; }
+
+  /** The heart: as strong as a long read. Un-liking takes the boost back. Returns the new state. */
+  toggleLike(item) {
+    const on = !this.isLiked(item.id);
+    if (on) this.liked[item.id] = this.seen[item.id] = this.now();
+    else delete this.liked[item.id];
+    this.nudge(item, on ? 2 : -2); // nudge() saves
+    return on;
   }
 
   markSeen(id) {

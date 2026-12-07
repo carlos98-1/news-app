@@ -127,6 +127,13 @@ const native = window.webkit?.messageHandlers?.feed;
 
 // iPhone home-screen app: new-tab links would jump out to Safari. Opening them in place
 // instead shows the page in iOS's in-app browser, whose Done button returns here.
+// FT is subscription-only: its headlines open a Google News search for free coverage instead.
+const newsSearchUrl = (q) => `https://news.google.com/search?${new URLSearchParams({ q, hl: "en-GB", gl: "GB", ceid: "GB:en" })}`;
+const paywalled = (item) => item.source === "FT" || /(^|\.)ft\.com$/.test(hostOf(item.link));
+function hostOf(url) { try { return new URL(url).hostname; } catch { return ""; } }
+const readLink = (item) => (paywalled(item) ? newsSearchUrl(`${item.title} -site:ft.com`) : item.link);
+const freeTag = (item) => paywalled(item) && el("span", { class: "free", title: "FT is paywalled: this opens the same story from free outlets" }, "· free coverage");
+
 const homeScreenApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 function openExternal(url) {
   if (homeScreenApp) location.assign(url);
@@ -153,6 +160,11 @@ function syncCardState(id) {
     if (btn) {
       btn.setAttribute("aria-pressed", String(isSaved(id)));
       btn.setAttribute("aria-label", isSaved(id) ? "Remove bookmark" : "Save for later");
+    }
+    const like = c.querySelector(".like");
+    if (like) {
+      like.setAttribute("aria-pressed", String(taste.isLiked(id)));
+      like.setAttribute("aria-label", taste.isLiked(id) ? "Unlike" : "Like");
     }
   }
 }
@@ -213,17 +225,24 @@ window.feed = {
 
 // ---------- rendering ----------
 
-function popSaved(btn) {
+function pop(btn) {
   btn.classList.remove("just-saved");
   void btn.offsetWidth; // restart the animation if tapped again
   btn.classList.add("just-saved");
   btn.addEventListener("animationend", () => btn.classList.remove("just-saved"), { once: true });
 }
 
-function card(item) {
+function toggleLike(item, btn) {
+  const on = taste.toggleLike(item);
+  syncCardState(item.id);
+  if (on) pop(btn);
+}
+
+const HEART = "M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5C19 15.6 12 20 12 20z";
+
+// Heart + bookmark icons, top right of every card (list and For You).
+function saveButton(item) {
   const saved = isSaved(item.id);
-  const isNew = Boolean(lastVisit) && item.firstSeen > lastVisit;
-  const img = isHttp(item.image) ? item.image : null;
   const saveBtn = el("button", {
     class: "save",
     "aria-pressed": String(saved),
@@ -232,11 +251,28 @@ function card(item) {
       e.preventDefault();
       const now = toggleSave(item);
       syncCardState(item.id);
-      if (now) popSaved(saveBtn);
+      if (now) pop(saveBtn);
       native?.postMessage({ type: "saved", id: item.id, saved: now });
       if (tab === "saved" && !now) render();
     },
   }, svg("M6 3h12v18l-6-4.5L6 21z"));
+  return saveBtn;
+}
+
+function likeButton(item) {
+  const likeBtn = el("button", {
+    class: "like",
+    "aria-pressed": String(taste.isLiked(item.id)),
+    "aria-label": taste.isLiked(item.id) ? "Unlike" : "Like",
+    title: "Like: show me more like this",
+    onclick: (e) => { e.preventDefault(); toggleLike(item, likeBtn); },
+  }, svg(HEART));
+  return likeBtn;
+}
+
+function card(item) {
+  const isNew = Boolean(lastVisit) && item.firstSeen > lastVisit;
+  const img = isHttp(item.image) ? item.image : null;
 
   const cls = ["card", img && "has-img", item.id in read && "read", item.id === activeId && "active"].filter(Boolean).join(" ");
   return el("article", { class: cls, "data-id": item.id, style: `--cat: var(--c-${item.cat})` },
@@ -245,15 +281,17 @@ function card(item) {
       el("span", { class: "pill" }, catName(item.cat)),
       el("span", {}, `· ${item.source} · ${ago(item.date)}`),
       item.big && el("span", { class: "big" }, "· Big story"),
+      freeTag(item),
     ),
     el("h2", {}, el("a", {
-      href: item.link, target: "_blank", rel: "noopener noreferrer",
-      onclick: (e) => openStory(e, { id: item.id, url: item.link, title: item.title }),
+      href: readLink(item), target: "_blank", rel: "noopener noreferrer",
+      onclick: (e) => openStory(e, { id: item.id, url: readLink(item), title: item.title }),
     }, item.title)),
     item.summary && el("p", { class: "summary" }, item.summary),
     img && el("img", { class: item.imageKind === "logo" ? "thumb logo" : "thumb", src: img, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.remove() }),
     item.why && el("p", { class: "why" }, el("b", {}, "Why it matters to you: "), item.why),
-    saveBtn,
+    saveButton(item),
+    likeButton(item),
   );
 }
 
@@ -400,18 +438,7 @@ function followChip(item, opt) {
 
 function swipeCard({ item, explore }) {
   const img = isHttp(item.image) ? item.image : null;
-  const saveBtn = el("button", {
-    class: "chip save-chip", "aria-pressed": String(isSaved(item.id)),
-    onclick: (e) => {
-      e.stopPropagation();
-      const now = toggleSave(item);
-      saveBtn.setAttribute("aria-pressed", String(now));
-      saveBtn.textContent = now ? "★ Saved" : "☆ Save";
-      if (now) popSaved(saveBtn);
-      native?.postMessage({ type: "saved", id: item.id, saved: now });
-    },
-  }, isSaved(item.id) ? "★ Saved" : "☆ Save");
-  const open = (e) => openStory(e, { id: item.id, url: item.link, title: item.title });
+  const open = (e) => openStory(e, { id: item.id, url: readLink(item), title: item.title });
   const node = el("article", { class: "scard", "data-id": item.id, style: `--cat: var(--c-${item.cat})`, tabindex: "-1" },
     el("div", { class: item.imageKind === "logo" ? "shero logo" : "shero" },
       img ? el("img", { class: item.imageKind === "logo" ? "logo" : "", src: img, alt: "", referrerpolicy: "no-referrer", onerror: (e) => { e.target.parentNode?.querySelector(".credit")?.remove(); e.target.replaceWith(el("span", {}, catName(item.cat))); } }) : el("span", {}, catName(item.cat)),
@@ -422,11 +449,13 @@ function swipeCard({ item, explore }) {
         el("span", { class: "pill" }, catName(item.cat)),
         el("span", {}, `· ${item.source} · ${ago(item.date)}`),
         explore && el("span", { class: "explore", title: "Outside your usual interests" }, "· ✦ something new"),
+        freeTag(item),
+        el("span", { class: "icons" }, likeButton(item), saveButton(item)),
       ),
-      el("h2", {}, el("a", { href: item.link, target: "_blank", rel: "noopener noreferrer", onclick: open }, item.title)),
+      el("h2", {}, el("a", { href: readLink(item), target: "_blank", rel: "noopener noreferrer", onclick: open }, item.title)),
       item.summary && el("p", { class: "summary" }, item.summary),
       item.why && el("p", { class: "why" }, el("b", {}, "Why it matters to you: "), item.why),
-      el("div", { class: "actions" }, saveBtn, taste.followOptions(item).map((o) => followChip(item, o))),
+      el("div", { class: "actions" }, taste.followOptions(item).map((o) => followChip(item, o))),
       el("div", { class: "hint" }, "Tap to read · ↓ next"),
     ),
   );
@@ -465,42 +494,45 @@ function renderSwipe() {
   feed.observer = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && append(8));
   listEl.replaceChildren(box);
   append(10);
-  let aside = document.querySelector("aside.ticker");
-  if (!aside) {
-    aside = el("aside", { class: "ticker", "aria-label": "Markets" });
-    document.body.append(aside);
-  }
-  mountTicker(aside);
-  placeSwipe();
+  placeTicker();
   box.focus({ preventScroll: true });
 }
 
-function leaveSwipe() {
-  unmountTicker();
-  document.querySelector("aside.ticker")?.remove();
+// Markets ticker on every tab but Markets: a self-scrolling left column when there's room,
+// otherwise a strip along the bottom. The body is padded (style.css) so nothing hides under it.
+const TICKER_W = 340;
+function showTicker(on) {
+  let aside = document.querySelector("aside.ticker");
+  if (on && !aside) {
+    aside = el("aside", { class: "ticker", "aria-label": "Markets" });
+    document.body.append(aside);
+    mountTicker(aside);
+  } else if (!on && aside) {
+    unmountTicker();
+    aside.remove();
+  }
+  placeTicker();
 }
 
-// The swipe area fills the window below the tabs; markets sit in a left column (wide) or a top strip (narrow).
-const TICKER_W = 340, STRIP_H = 34;
-function placeSwipe() {
-  const box = listEl.querySelector(".swipe");
+function placeTicker() {
   const aside = document.querySelector("aside.ticker");
-  if (!box) return;
-  const top = tabsEl.getBoundingClientRect().bottom;
   const strip = innerWidth < 900;
-  if (aside) {
-    const was = aside.classList.contains("strip");
+  document.body.classList.toggle("with-ticker", Boolean(aside) && !strip);
+  document.body.classList.toggle("with-strip", Boolean(aside) && strip);
+  if (aside && aside.classList.contains("strip") !== strip) {
     aside.classList.toggle("strip", strip);
-    Object.assign(aside.style, strip
-      ? { top: `${top}px`, left: "0", right: "0", bottom: "auto", width: "auto", height: `${STRIP_H}px` }
-      : { top: `${top}px`, left: "0", right: "auto", bottom: "0", width: `${TICKER_W}px`, height: "auto" });
-    if (was !== strip) redrawTicker();
+    redrawTicker();
   }
-  box.style.top = `${top + (aside && strip ? STRIP_H : 0)}px`;
-  box.style.left = aside && !strip ? `${TICKER_W}px` : "0";
+  // For You's swipe area is fixed below the tabs, beside the column / above the strip.
+  const box = listEl.querySelector(".swipe");
+  if (box) {
+    box.style.top = `${tabsEl.getBoundingClientRect().bottom}px`;
+    box.style.left = aside && !strip ? `${TICKER_W}px` : "0";
+    box.style.bottom = aside && strip ? "calc(var(--strip-h) + env(safe-area-inset-bottom))" : "0";
+  }
 }
-addEventListener("resize", placeSwipe);
-new ResizeObserver(placeSwipe).observe(document.body);
+addEventListener("resize", placeTicker);
+new ResizeObserver(placeTicker).observe(document.body);
 
 function currentSwipeCard() {
   const box = listEl.querySelector(".swipe");
@@ -518,7 +550,8 @@ addEventListener("keydown", (e) => {
   if (["ArrowDown", "j", "J", " "].includes(e.key)) { e.preventDefault(); step(1); }
   else if (["ArrowUp", "k", "K"].includes(e.key)) { e.preventDefault(); step(-1); }
   else if (e.key === "Enter") { e.preventDefault(); cur.querySelector("h2 a").click(); }
-  else if (e.key === "s" || e.key === "S") { e.preventDefault(); cur.querySelector(".save-chip").click(); }
+  else if (e.key === "s" || e.key === "S") { e.preventDefault(); cur.querySelector(".save").click(); }
+  else if (e.key === "l" || e.key === "L") { e.preventDefault(); cur.querySelector(".like").click(); }
 });
 
 function render({ animate = false } = {}) {
@@ -530,7 +563,7 @@ function render({ animate = false } = {}) {
   listEl.setAttribute("aria-labelledby", `tab-${tab}`);
   document.body.classList.toggle("swiping", tab === "foryou");
   if (tab !== "markets") stopMarkets();
-  if (tab !== "foryou") leaveSwipe();
+  showTicker(tab !== "markets");
   if (tab === "foryou") return renderSwipe();
   feed?.observer?.disconnect();
   feed?.dwell?.disconnect();
@@ -577,7 +610,7 @@ $("#search").addEventListener("submit", (e) => {
   const input = $("#searchInput");
   const q = input.value.trim();
   if (!q) return;
-  const url = `https://news.google.com/search?${new URLSearchParams({ q, hl: "en-GB", gl: "GB", ceid: "GB:en" })}`;
+  const url = newsSearchUrl(q);
   if (native) native.postMessage({ type: "open", id: null, url, title: q, saved: null });
   else openExternal(url);
   input.blur();
@@ -669,7 +702,11 @@ $("#themeBtn").addEventListener("click", () => {
 darkQuery.addEventListener("change", () => applyTheme({ fade: true }));
 applyTheme();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  // When an update takes over (new sw.js), reload once so the new code shows right away.
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 load();
 sync();
 setInterval(() => document.visibilityState === "visible" && load(), 10 * 60 * 1000);

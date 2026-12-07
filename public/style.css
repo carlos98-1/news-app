@@ -79,6 +79,7 @@
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+:root { --like: #e5484d; --strip-h: 34px; }
 body {
   margin: 0;
   background: var(--bg);
@@ -199,7 +200,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   grid-column: 1 / -1;
   display: flex; align-items: center; gap: 6px;
   font-size: 12px; color: var(--muted);
-  padding-right: 36px;
+  padding-right: 72px; /* clear of the like + save buttons */
 }
 .pill { font-weight: 700; color: var(--cat, var(--accent)); }
 .new-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
@@ -230,14 +231,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-radius: 10px; font-size: 13.5px;
 }
 .why b { font-weight: 700; }
-.save {
+.save, .like {
   position: absolute; top: 6px; right: 6px; z-index: 2;
   width: 36px; height: 36px; border: 0; border-radius: 50%;
   background: transparent; display: grid; place-items: center; color: var(--muted);
 }
-.save svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.like { right: 40px; }
+.save svg, .like svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .save[aria-pressed="true"] { color: var(--accent); }
 .save[aria-pressed="true"] svg { fill: currentColor; }
+.like[aria-pressed="true"] { color: var(--like); }
+.like[aria-pressed="true"] svg { fill: currentColor; }
+/* For You: the same two icons sit at the end of the source line. */
+.meta .icons { margin-left: auto; display: flex; flex: none; }
+.meta .icons .save, .meta .icons .like { position: static; }
+.free { color: var(--muted); font-style: italic; }
 
 .release {
   display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center;
@@ -307,7 +315,6 @@ body.swiping .list { padding: 0; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.save-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: auto; padding-top: 4px; }
 .sentinel { height: 1px; }
 
@@ -346,18 +353,23 @@ body.swiping .list { padding: 0; }
 .mk-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .mk-msg { text-align: center; padding: 30px 0; color: var(--muted); }
 
-/* ---------- For You markets ticker ---------- */
+/* ---------- Markets ticker: left column (wide) or bottom strip (narrow), on every tab but Markets ---------- */
+body.with-ticker { padding-left: 340px; }
+body.with-strip { padding-bottom: calc(var(--strip-h) + env(safe-area-inset-bottom)); }
 .ticker {
-  position: fixed; z-index: 5; background: var(--card); border-right: 1px solid var(--line);
-  overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth;
+  position: fixed; z-index: 6; background: var(--card); border-right: 1px solid var(--line);
+  top: 0; left: 0; bottom: 0; width: 340px;
+  overflow: hidden; overscroll-behavior: contain; scroll-behavior: smooth;
   scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
   font-size: 0.8rem; padding: 0 0 8px;
 }
 .ticker::-webkit-scrollbar { width: 8px; }
 .ticker::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 45%, transparent); border-radius: 8px; border: 2px solid var(--card); }
 .ticker.strip::-webkit-scrollbar { display: none; }
+.ticker:not(.strip) .tk-track { animation: tk-scroll-y var(--tk-dur, 120s) var(--ease-linear) infinite; }
+.ticker:hover .tk-track, .ticker:focus-within .tk-track { animation-play-state: paused; }
+@keyframes tk-scroll-y { to { transform: translateY(-50%); } }
 .tk-group {
-  position: sticky; top: 0; z-index: 1;
   margin: 0; padding: 12px 16px 6px;
   font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted);
   background: var(--card);
@@ -380,9 +392,12 @@ body.swiping .list { padding: 0; }
 .mk-spark.mini { width: 38px; height: 14px; }
 .tk-note { margin: 10px 16px 0; color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
 .tk-msg { margin: 12px; color: var(--muted); }
-.ticker.strip { border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; padding: 0; }
+.ticker.strip {
+  top: auto; right: 0; width: auto; height: calc(var(--strip-h) + env(safe-area-inset-bottom));
+  padding: 0 0 env(safe-area-inset-bottom); border-right: 0; border-top: 1px solid var(--line);
+}
 .ticker.strip .tk-track { display: flex; align-items: center; width: max-content; height: 100%; animation: tk-scroll 240s var(--ease-linear) infinite; }
-.ticker.strip:hover .tk-track, .ticker.strip:focus-within .tk-track { animation-play-state: paused; }
+.ticker.strip .tk-copy { display: flex; align-items: center; }
 .ticker.strip .tk-row { display: flex; flex: none; gap: 6px; padding: 0 12px; }
 .ticker.strip .tk-note { margin: 0 12px; }
 @keyframes tk-scroll { to { transform: translateX(-50%); } }
@@ -440,7 +455,7 @@ dialog.is-closing::backdrop { opacity: 0; transition-duration: var(--duration-qu
 
 /* ---------- Save pop (transitions-dev 03 badge pop) ---------- */
 @keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
-.save.just-saved svg, .save-chip.just-saved { animation: pop var(--duration-very-slow) var(--ease-bounce); }
+.save.just-saved svg, .like.just-saved svg { animation: pop var(--duration-very-slow) var(--ease-bounce); }
 
 /* ---------- Market prices: changed numbers rise or fall in (transitions-dev 36) ---------- */
 @keyframes tick-from-below { from { opacity: 0; transform: translateY(var(--distance-micro)); filter: blur(var(--blur-small)); } }
@@ -461,8 +476,8 @@ dialog.is-closing::backdrop { opacity: 0; transition-duration: var(--duration-qu
   }
   .scard:hover .shero img { transform: scale(1.02); }
 }
-.icon-btn, .chip, .mk-btn, .save, .settings menu button { transition: transform var(--duration-quick) var(--ease-smooth-out), background-color var(--duration-fast) var(--ease-smooth-out); }
-.icon-btn:active, .chip:active, .mk-btn:active, .save:active, .tab:active, .settings menu button:active { transform: scale(0.94); }
+.icon-btn, .chip, .mk-btn, .save, .like, .settings menu button { transition: transform var(--duration-quick) var(--ease-smooth-out), background-color var(--duration-fast) var(--ease-smooth-out); }
+.icon-btn:active, .chip:active, .mk-btn:active, .save:active, .like:active, .tab:active, .settings menu button:active { transform: scale(0.94); }
 .search input { transition: box-shadow var(--duration-fast) var(--ease-smooth-out), border-color var(--duration-fast) var(--ease-smooth-out); }
 .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 
@@ -547,6 +562,7 @@ dialog.mkd:focus { outline: none; }
 /* Everything above is decoration: people who ask for less motion get none of it. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important; }
-  .ticker { scroll-behavior: auto; }
+  .ticker { scroll-behavior: auto; overflow-y: auto; }
+  .ticker.strip { overflow: auto hidden; }
   .mkd-line { stroke-dashoffset: 0; }
 }
