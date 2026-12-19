@@ -52,6 +52,31 @@
           "name": "arXiv NLP",
           "url": "https://rss.arxiv.org/rss/cs.CL",
           "max": 6
+        },
+        {
+          "name": "BBC Technology",
+          "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+          "max": 10
+        },
+        {
+          "name": "Wired",
+          "url": "https://www.wired.com/feed/rss",
+          "max": 10
+        },
+        {
+          "name": "404 Media",
+          "url": "https://www.404media.co/rss/",
+          "max": 8
+        },
+        {
+          "name": "Engadget",
+          "url": "https://www.engadget.com/rss.xml",
+          "max": 10
+        },
+        {
+          "name": "r/technology",
+          "url": "https://www.reddit.com/r/technology/top/.rss?t=day",
+          "max": 8
         }
       ]
     },
@@ -84,6 +109,26 @@
         {
           "name": "HN · agents & MCP",
           "url": "https://hnrss.org/newest?q=agent+OR+MCP+OR+prompt&points=80"
+        },
+        {
+          "name": "OpenAI News",
+          "url": "https://openai.com/news/rss.xml",
+          "max": 6
+        },
+        {
+          "name": "Google AI",
+          "url": "https://blog.google/technology/ai/rss/",
+          "max": 6
+        },
+        {
+          "name": "r/ClaudeAI",
+          "url": "https://www.reddit.com/r/ClaudeAI/top/.rss?t=day",
+          "max": 8
+        },
+        {
+          "name": "r/LocalLLaMA",
+          "url": "https://www.reddit.com/r/LocalLLaMA/top/.rss?t=day",
+          "max": 6
         }
       ]
     },
@@ -172,6 +217,21 @@
           "name": "Music Business Worldwide",
           "url": "https://www.musicbusinessworldwide.com/feed/",
           "max": 10
+        },
+        {
+          "name": "Consequence",
+          "url": "https://consequence.net/feed/",
+          "max": 10
+        },
+        {
+          "name": "r/hiphopheads",
+          "url": "https://www.reddit.com/r/hiphopheads/top/.rss?t=day",
+          "max": 8
+        },
+        {
+          "name": "r/UKhiphopheads",
+          "url": "https://www.reddit.com/r/UKhiphopheads/top/.rss?t=day",
+          "max": 6
         }
       ]
     },
@@ -193,9 +253,19 @@
           "url": "https://feeds.skynews.com/feeds/rss/politics.xml"
         },
         {
-          "name": "BBC World",
-          "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+          "name": "Politico Europe",
+          "url": "https://www.politico.eu/feed/",
           "max": 10
+        },
+        {
+          "name": "Independent Politics",
+          "url": "https://www.independent.co.uk/news/uk/politics/rss",
+          "max": 10
+        },
+        {
+          "name": "r/ukpolitics",
+          "url": "https://www.reddit.com/r/ukpolitics/top/.rss?t=day",
+          "max": 8
         }
       ]
     },
@@ -225,6 +295,31 @@
           "name": "This is Money",
           "url": "https://www.thisismoney.co.uk/money/index.rss",
           "max": 15
+        },
+        {
+          "name": "Guardian Business",
+          "url": "https://www.theguardian.com/business/rss",
+          "max": 10
+        },
+        {
+          "name": "The Economist",
+          "url": "https://www.economist.com/finance-and-economics/rss.xml",
+          "max": 10
+        },
+        {
+          "name": "CNBC",
+          "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+          "max": 10
+        },
+        {
+          "name": "r/UKPersonalFinance",
+          "url": "https://www.reddit.com/r/UKPersonalFinance/top/.rss?t=day",
+          "max": 6
+        },
+        {
+          "name": "r/economics",
+          "url": "https://www.reddit.com/r/economics/top/.rss?t=day",
+          "max": 6
         }
       ]
     },
@@ -244,6 +339,161 @@
         {
           "name": "Guardian UK",
           "url": "https://www.theguardian.com/uk-news/rss"
+        },
+        {
+          "name": "Independent UK",
+          "url": "https://www.independent.co.uk/news/uk/rss",
+          "max": 10
+        },
+        {
+          "name": "Evening Standard",
+          "url": "https://www.standard.co.uk/news/london/rss",
+          "max": 10
+        },
+        {
+          "name": "r/unitedkingdom",
+          "url": "https://www.reddit.com/r/unitedkingdom/top/.rss?t=day",
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "world",
+      "name": "World",
+      "feeds": [
+        {
+          "name": "BBC World",
+          "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+        },
+        {
+          "name": "Guardian World",
+          "url": "https://www.theguardian.com/world/rss"
+        },
+        {
+          "name": "Al Jazeera",
+          "url": "https://www.aljazeera.com/xml/rss/all.xml",
+          "max": 15
+        },
+        {
+          "name": "Sky World",
+          "url": "https://feeds.skynews.com/feeds/rss/world.xml"
+        },
+        {
+          "name": "NPR World",
+          "url": "https://feeds.npr.org/1004/rss.xml",
+          "max": 12
+        },
+        {
+          "name": "DW",
+          "url": "https://rss.dw.com/rdf/rss-en-world",
+          "max": 12
+        },
+        {
+          "name": "r/worldnews",
+          "url": "https://www.reddit.com/r/worldnews/top/.rss?t=day",
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "name": "Science & Space",
+      "feeds": [
+        {
+          "name": "New Scientist",
+          "url": "https://www.newscientist.com/feed/home/"
+        },
+        {
+          "name": "Quanta",
+          "url": "https://www.quantamagazine.org/feed/",
+          "max": 10
+        },
+        {
+          "name": "Nature",
+          "url": "https://www.nature.com/nature.rss",
+          "max": 10
+        },
+        {
+          "name": "BBC Science",
+          "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"
+        },
+        {
+          "name": "Guardian Science",
+          "url": "https://www.theguardian.com/science/rss"
+        },
+        {
+          "name": "NASA",
+          "url": "https://www.nasa.gov/news-release/feed/",
+          "max": 10
+        },
+        {
+          "name": "Space.com",
+          "url": "https://www.space.com/feeds/all",
+          "max": 12
+        },
+        {
+          "name": "ScienceDaily",
+          "url": "https://www.sciencedaily.com/rss/top/science.xml",
+          "max": 10
+        },
+        {
+          "name": "r/space",
+          "url": "https://www.reddit.com/r/space/top/.rss?t=day",
+          "max": 6
+        },
+        {
+          "name": "r/science",
+          "url": "https://www.reddit.com/r/science/top/.rss?t=day",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "sport",
+      "name": "Sport",
+      "maxAgeDays": 3,
+      "feeds": [
+        {
+          "name": "BBC Football",
+          "url": "https://feeds.bbci.co.uk/sport/football/rss.xml"
+        },
+        {
+          "name": "BBC Sport",
+          "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+          "max": 15
+        },
+        {
+          "name": "Sky Sports Football",
+          "url": "https://www.skysports.com/rss/11095"
+        },
+        {
+          "name": "Sky Sports",
+          "url": "https://www.skysports.com/rss/12040",
+          "max": 15
+        },
+        {
+          "name": "Guardian Football",
+          "url": "https://www.theguardian.com/football/rss"
+        },
+        {
+          "name": "Guardian Sport",
+          "url": "https://www.theguardian.com/sport/rss",
+          "max": 10
+        },
+        {
+          "name": "ESPN",
+          "url": "https://www.espn.com/espn/rss/news",
+          "max": 8
+        },
+        {
+          "name": "r/soccer",
+          "url": "https://www.reddit.com/r/soccer/top/.rss?t=day",
+          "max": 8
+        },
+        {
+          "name": "r/PremierLeague",
+          "url": "https://www.reddit.com/r/PremierLeague/top/.rss?t=day",
+          "max": 6
         }
       ]
     }
