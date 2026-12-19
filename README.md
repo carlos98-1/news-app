@@ -9,7 +9,7 @@ A home-screen web app for iPhone and Mac. It covers:
 - **Releases**: your artists plus release and chart news
 - **Politics**, **Economy** and **UK**, each with "why it matters to you" notes
 - **World**, **Science & Space** and **Sport** (football first)
-- Top posts of the day from Reddit (r/worldnews, r/ukpolitics, r/hiphopheads, r/soccer and more) mixed into the tabs. X/Twitter has no free feed, so it isn't included.
+- On your Mac only: top posts of the day from Reddit (r/worldnews, r/ukpolitics, r/hiphopheads, r/soccer and more) mixed into the tabs. Reddit blocks GitHub's servers, so the online version skips them. X/Twitter has no free feed, so it isn't included.
 - **Saved**: synced bookmarks
 
 Big stories also send an alert to your phone.
