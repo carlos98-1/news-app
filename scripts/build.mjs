@@ -142,7 +142,15 @@ export async function build({ now = Date.now() } = {}) {
   const maxAge = (sources.maxAgeDays ?? 7) * DAY;
 
   const jobs = sources.categories.flatMap((cat) => cat.feeds.map((feed) => ({ cat, feed })));
-  const results = await Promise.allSettled(jobs.map((j) => fetchFeed(j.feed, st)));
+  // Reddit turns away bursts of requests (HTTP 429), so its feeds go one at a time, 2s apart.
+  let redditQueue = Promise.resolve();
+  const queued = (feed) => {
+    const run = redditQueue.then(() => fetchFeed(feed, st));
+    redditQueue = run.catch(() => {}).then(() => new Promise((r) => setTimeout(r, 2000)));
+    return run;
+  };
+  const isReddit = (feed) => /(^|\.)reddit\.com$/.test(new URL(feed.url).hostname);
+  const results = await Promise.allSettled(jobs.map((j) => (isReddit(j.feed) ? queued(j.feed) : fetchFeed(j.feed, st))));
 
   const failed = [];
   const items = [];
