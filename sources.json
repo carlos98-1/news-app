@@ -481,8 +481,13 @@
           "max": 10
         },
         {
-          "name": "ESPN",
-          "url": "https://www.espn.com/espn/rss/news",
+          "name": "Football365",
+          "url": "https://www.football365.com/feed",
+          "max": 10
+        },
+        {
+          "name": "BBC Formula 1",
+          "url": "https://feeds.bbci.co.uk/sport/formula1/rss.xml",
           "max": 8
         },
         {
