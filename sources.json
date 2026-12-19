@@ -289,10 +289,15 @@
   "big": [
     "\\bsurprise (album|release|drop|mixtape)\\b",
     "\\b(first[- ]week|debuts? at no\\.? ?1|tops the (uk|official|billboard) (album|singles) chart)\\b",
-    "\\b(Anthropic|OpenAI|Google|Meta) (launch|launches|release|releases|unveils|announces)\\b",
-    "\\b(Claude|GPT|Gemini) ?\\d[\\d.]*\\b.*\\b(launch|released?|out now|available)\\b",
+    "\\b(announces?|confirms?|unveils?) (a |her |his |their )?(new |debut |fourth |third |second )?(album|mixtape)\\b",
+    "\\b(mercury prize|brit awards?|grammys?|mobo awards?)\\b.*\\b(wins?|winners?|nominations?|nominees?)\\b",
+    "\\b(Anthropic|OpenAI|Google|DeepMind|Meta|Microsoft|Apple|Nvidia|Mistral|xAI|DeepSeek) (launch|launches|release|releases|unveils|announces|debuts|rolls out)\\b",
+    "\\b(Claude|GPT|Gemini|Llama|Grok|Mistral|DeepSeek|Qwen|o)[- ]?\\d[\\d.]*\\b.*\\b(launch(es|ed)?|released?|out now|available|unveil(s|ed)?)\\b",
     "\\b(interest rates?) (cut|rise|raised|held)\\b",
-    "\\b(general election|budget|tuition fees|student loan)\\b",
-    "\\b(raises?|lands?|closes?|secures?) (a )?£(\\d{3}|[5-9]\\d)m\\b"
+    "\\b(inflation) (rises|falls|jumps|eases|hits|unexpectedly)\\b",
+    "\\b(general election|budget|spending review|autumn statement|spring statement|tuition fees|student loan)\\b",
+    "\\b(prime minister|chancellor|PM)\\b.*\\b(resigns|quits|sacked|ousted)\\b",
+    "\\b(raises?|lands?|closes?|secures?|bags?|nets?) (a )?[£$](\\d{3}|[2-9]\\d)(\\.\\d+)? ?(m|million)\\b",
+    "\\b(raises?|lands?|closes?|secures?|bags?|nets?|valued at|valuation of) (a )?[£$]\\d+(\\.\\d+)? ?(bn|billion)\\b"
   ]
 }

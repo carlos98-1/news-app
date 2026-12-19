@@ -1,4 +1,4 @@
-// Mac mode: serves the app at http://localhost:5173 and refreshes the news every 30 minutes.
+// Mac mode: serves the app at http://localhost:5173 and refreshes the news every 10 minutes.
 // Started at login by the LaunchAgent that scripts/install-mac.sh installs.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -8,7 +8,7 @@ import { build } from "./build.mjs";
 import { getMarkets } from "./markets.mjs";
 
 const PORT = 5173;
-const EVERY_MS = 30 * 60 * 1000;
+const EVERY_MS = 10 * 60 * 1000;
 const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
