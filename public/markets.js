@@ -174,7 +174,7 @@ function drawTicker() {
 }
 
 // Live from the Mac service; online (GitHub Pages) there is no service, so use the
-// snapshot the build writes every 30 minutes.
+// snapshot the build writes every 10 minutes.
 async function getQuotes() {
   for (const path of ["api/markets", `data/markets.json?t=${Date.now()}`]) {
     try {

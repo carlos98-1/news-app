@@ -124,7 +124,7 @@ export async function getMarkets() {
 }
 
 // Longer history for the market pop-up: 5 days hourly and a year daily per symbol, plus the
-// Bank of England rates' daily year. Written to data/history.json by the build every 30 minutes.
+// Bank of England rates' daily year. Written to data/history.json by the build every 10 minutes.
 export async function getHistory() {
   const syms = GROUPS.flatMap((g) => g.syms.map(([s]) => s));
   const out = {};

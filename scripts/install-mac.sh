@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Installs (or with --uninstall, removes) the LaunchAgent that runs Feed on this Mac:
-# serves http://localhost:5173 and refreshes the news every 30 minutes, from login onwards.
+# serves http://localhost:5173 and refreshes the news every 10 minutes, from login onwards.
 set -euo pipefail
 
 LABEL="com.newsapp.feed"

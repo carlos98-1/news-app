@@ -3,7 +3,7 @@
 //   - the ntfy app (iPhone/Mac) when NTFY_TOPIC is set
 import { execFile } from "node:child_process";
 
-const PER_RUN = 3;
+const PER_RUN = 5;
 const onMac = process.platform === "darwin" && !process.env.CI;
 
 // HTTP headers must be Latin-1; ntfy accepts RFC 2047 encoded words for anything else.

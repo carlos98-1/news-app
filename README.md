@@ -13,7 +13,7 @@ A home-screen web app for iPhone and Mac. It covers:
 Big stories also send an alert to your phone.
 
 ```
-GitHub Action (every 30 min) ── node scripts/build.mjs
+GitHub Action (every 10 min) ── node scripts/build.mjs
    ├─ RSS feeds (sources.json) → filter, score, dedupe → public/data/news.json
    ├─ MusicBrainz (artists.json) → public/data/releases.json
    ├─ Claude Haiku → "why it matters" notes (politics/economy/UK, each story once)
@@ -39,7 +39,7 @@ The ◐ button in the header switches the theme: Auto (follows your device), Lig
 - Refreshes every 5 minutes while open.
 - Prices are about 15 minutes delayed, in USD.
 - Data comes from Yahoo Finance's unofficial public endpoint (it may change) and the Bank of England database.
-- Served live by the local service at `/api/markets`. Online (GitHub Pages) it uses the `data/markets.json` snapshot the build writes every 30 minutes.
+- Served live by the local service at `/api/markets`. Online (GitHub Pages) it uses the `data/markets.json` snapshot the build writes every 10 minutes.
 
 ## Customise
 - **Sources:** edit `sources.json`. Each category has feeds with an optional `max`. Music has an `exclude` list (the country filter). `boost` raises stories about topics you care about. `big` decides what triggers a phone alert.
@@ -50,7 +50,7 @@ The ◐ button in the header switches the theme: Auto (follows your device), Lig
 npm install
 ./scripts/install-mac.sh          # starts at login; remove with --uninstall
 ```
-- Serves the app at **http://localhost:5173** and refreshes every 30 minutes.
+- Serves the app at **http://localhost:5173** and refreshes every 10 minutes.
 
 ### My News.app (built-in browser)
 ```sh
