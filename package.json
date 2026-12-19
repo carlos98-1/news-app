@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "notify:test": "node scripts/test-notify.mjs",
     "icons": "node scripts/make-icons.mjs",
     "serve": "npx --yes serve public -l 5173"
   },
