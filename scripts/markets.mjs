@@ -123,12 +123,48 @@ export async function getMarkets() {
   return data;
 }
 
-// Longer history for the market pop-up: 5 days hourly and a year daily per symbol, plus the
-// Bank of England rates' daily year. Written to data/history.json by the build every 10 minutes.
+// Day details for the pop-up's stats from Yahoo's chart endpoint (one symbol per request):
+// exchange, currency, today's open/high/low/volume, average volume and the 52-week range.
+const num = (v) => (typeof v === "number" && isFinite(v) ? v : null);
+async function details(sym) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1y&interval=1d`;
+  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`yahoo ${res.status}`);
+  const r = (await res.json())?.chart?.result?.[0];
+  const m = r?.meta;
+  if (!m) throw new Error("no meta");
+  const q = r.indicators?.quote?.[0] ?? {};
+  const vals = (a) => (a ?? []).filter((v) => num(v) != null);
+  const vols = vals(q.volume).slice(-63); // about 3 months of trading days
+  const highs = vals(q.high), lows = vals(q.low);
+  const info = {
+    exchange: m.fullExchangeName ?? m.exchangeName ?? null,
+    currency: m.currency ?? null,
+    open: num(q.open?.at(-1)),
+    high: num(m.regularMarketDayHigh) ?? num(q.high?.at(-1)),
+    low: num(m.regularMarketDayLow) ?? num(q.low?.at(-1)),
+    volume: num(m.regularMarketVolume) ?? num(q.volume?.at(-1)),
+    avgVolume: vols.length ? Math.round(vols.reduce((a, b) => a + b, 0) / vols.length) : null,
+    hi52: num(m.fiftyTwoWeekHigh) ?? (highs.length ? Math.max(...highs) : null),
+    lo52: num(m.fiftyTwoWeekLow) ?? (lows.length ? Math.min(...lows) : null),
+  };
+  for (const k of Object.keys(info)) if (info[k] == null) delete info[k];
+  return info;
+}
+
+// Longer history for the market pop-up: 5 days hourly, a year daily and 5 years weekly per symbol,
+// plus day details and the Bank of England rates' daily year. Written to data/history.json by the
+// build every 10 minutes.
 export async function getHistory() {
   const syms = GROUPS.flatMap((g) => g.syms.map(([s]) => s));
   const out = {};
-  for (const [key, range, interval] of [["5d", "5d", "1h"], ["1y", "1y", "1d"]]) {
+  // A few at a time, so 60-odd requests don't hit Yahoo all at once.
+  for (let i = 0; i < syms.length; i += 6) {
+    await Promise.all(syms.slice(i, i + 6).map((s) => details(s)
+      .then((info) => { if (Object.keys(info).length) (out[s] ??= {}).info = info; })
+      .catch((e) => console.error(`details ${s} failed:`, e.message))));
+  }
+  for (const [key, range, interval] of [["5d", "5d", "1h"], ["1y", "1y", "1d"], ["5y", "5y", "1wk"]]) {
     for (let i = 0; i < syms.length; i += 20) {
       const batch = syms.slice(i, i + 20);
       try {
@@ -143,6 +179,6 @@ export async function getHistory() {
     }
   }
   for (const r of await getBoE()) if (r.history?.c.length > 1) out[r.symbol] = { "1y": r.history };
-  if (!Object.keys(out).length) throw new Error("no history");
+  if (!Object.values(out).some((s) => s["1y"] || s["5d"])) throw new Error("no history");
   return { updated: new Date().toISOString(), series: out };
 }

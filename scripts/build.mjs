@@ -165,6 +165,7 @@ export async function build({ now = Date.now() } = {}) {
       const summary = clean(raw.summary)
         .replace(/\s*The post .{0,300}? appeared first on .{0,80}$/i, "") // WordPress footer
         .replace(/^.*\bComments URL:.*$/s, "") // hnrss: links and points only, no summary
+        .replace(/\s*submitted by \/u\/.*$/s, "") // Reddit: drop the "submitted by /u/… [link] [comments]" footer
         .slice(0, 300);
       const hay = `${title} ${summary}`;
       if (exclude.some((re) => re.test(hay))) continue;

@@ -8,6 +8,8 @@ A home-screen web app for iPhone and Mac. It covers:
 - **Music**: all genres except country, with UK and underground rap weighted up
 - **Releases**: your artists plus release and chart news
 - **Politics**, **Economy** and **UK**, each with "why it matters to you" notes
+- **World**, **Science & Space** and **Sport** (football first)
+- Top posts of the day from Reddit (r/worldnews, r/ukpolitics, r/hiphopheads, r/soccer and more) mixed into the tabs. X/Twitter has no free feed, so it isn't included.
 - **Saved**: synced bookmarks
 
 Big stories also send an alert to your phone.
@@ -37,6 +39,8 @@ The ◐ button in the header switches the theme: Auto (follows your device), Lig
 ## Markets
 - The Markets tab shows the top 50 S&P 500 stocks (by size), indices (S&P 500, Nasdaq, Dow, FTSE 100), commodities (gold, silver, WTI and Brent oil, natural gas), crypto (BTC, ETH), GBP/USD, GBP/EUR, the UK 10-year gilt yield and the Bank of England rate.
 - Refreshes every 5 minutes while open.
+- Tap any market for a Stocks-style pop-up: price and change, previous close, a chart for 1D, 1W, 1M, 3M, 6M, YTD, 1Y or 5Y with price and time axes, the day's stats (open, high, low, volume, average volume, 52-week range) and related stories.
+- On every other tab, markets scroll by in a column on the left (wide screens) or a strip along the bottom (iPhone). Tap one to open it, even while it moves. Touch, hover or drag to pause it and scroll by hand; it carries on a few seconds after you let go.
 - Prices are about 15 minutes delayed, in USD.
 - Data comes from Yahoo Finance's unofficial public endpoint (it may change) and the Bank of England database.
 - Served live by the local service at `/api/markets`. Online (GitHub Pages) it uses the `data/markets.json` snapshot the build writes every 10 minutes.
