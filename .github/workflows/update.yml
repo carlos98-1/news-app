@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      test_notification:
+        description: "Only send a test notification (no news update)"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -17,7 +22,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test-notification:
+    if: ${{ inputs.test_notification }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/test-notify.mjs
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+
   build-and-deploy:
+    if: ${{ !inputs.test_notification }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

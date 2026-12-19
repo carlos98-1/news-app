@@ -100,6 +100,8 @@ In the app, tap **Settings**, then enter the Worker URL and token. Do this on ea
 ### 3. Phone alerts
 Install **ntfy** from the App Store, tap **+**, and subscribe to your `NTFY_TOPIC`.
 
+To check alerts reach you: on GitHub go to **Actions → Update news → Run workflow**, tick **Only send a test notification** and run it. On your Mac, `npm run notify:test` sends a test too.
+
 ### 4. Install the app
 - **iPhone:** open the site in Safari → Share → **Add to Home Screen**.
 - **Mac:** open it in Safari → File → **Add to Dock**.

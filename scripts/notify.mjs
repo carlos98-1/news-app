@@ -45,3 +45,13 @@ export async function notifyBig(items, sent, { firstRun, catNames, now }) {
   }
   if (fresh.length) console.log(`alerts: ${Math.min(fresh.length, PER_RUN)} sent`);
 }
+
+// One-off check that alerts reach you: `npm run notify:test`, or the workflow's
+// "Only send a test notification" option when running the Update news workflow on GitHub.
+export async function sendTest() {
+  const topic = process.env.NTFY_TOPIC;
+  if (!topic && !onMac) throw new Error("NTFY_TOPIC is not set, so there's nowhere to send the test");
+  const item = { title: "Test notification: alerts are working.", link: "https://github.com/carlos98-1/news-app" };
+  if (topic) await ntfy(topic, "My News · Test", item);
+  if (onMac) await macNotify("Test", item);
+}
