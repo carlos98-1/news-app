@@ -141,7 +141,10 @@ export async function build({ now = Date.now() } = {}) {
   const big = rx(sources.big);
   const maxAge = (sources.maxAgeDays ?? 7) * DAY;
 
-  const jobs = sources.categories.flatMap((cat) => cat.feeds.map((feed) => ({ cat, feed })));
+  // Reddit blocks GitHub's servers, so its feeds only run on your Mac (CI is set on GitHub Actions).
+  const isReddit = (feed) => /(^|\.)reddit\.com$/.test(new URL(feed.url).hostname);
+  const jobs = sources.categories.flatMap((cat) => cat.feeds.map((feed) => ({ cat, feed })))
+    .filter((j) => !(process.env.CI && isReddit(j.feed)));
   // Reddit turns away bursts of requests (HTTP 429), so its feeds go one at a time, 2s apart.
   let redditQueue = Promise.resolve();
   const queued = (feed) => {
@@ -149,7 +152,6 @@ export async function build({ now = Date.now() } = {}) {
     redditQueue = run.catch(() => {}).then(() => new Promise((r) => setTimeout(r, 2000)));
     return run;
   };
-  const isReddit = (feed) => /(^|\.)reddit\.com$/.test(new URL(feed.url).hostname);
   const results = await Promise.allSettled(jobs.map((j) => (isReddit(j.feed) ? queued(j.feed) : fetchFeed(j.feed, st))));
 
   const failed = [];
