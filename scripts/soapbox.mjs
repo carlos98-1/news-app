@@ -5,8 +5,14 @@
 const UA = "news-app/1.0 (personal RSS reader)";
 const CONCURRENCY = 4;
 
-const get = async (url, accept) => {
+// One retry after a "too many requests" (HTTP 429), waiting as asked (at most 15s).
+const get = async (url, accept, retry = true) => {
   const res = await fetch(url, { headers: { "user-agent": UA, accept }, signal: AbortSignal.timeout(20_000) });
+  if (res.status === 429 && retry) {
+    const wait = Math.min(15, Number(res.headers.get("retry-after")) || 5);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    return get(url, accept, false);
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
 };
@@ -24,8 +30,19 @@ async function readDeal(url) {
   };
 }
 
+const cached = (cache) => Object.entries(cache).filter(([, d]) => d?.title).map(([u, d]) => ({ ...d, link: u }));
+
 export async function soapboxItems(feed, cache) {
-  const sitemap = await get(feed.url, "application/xml");
+  let sitemap;
+  try {
+    sitemap = await get(feed.url, "application/xml");
+  } catch (e) {
+    // Soapbox sometimes refuses GitHub's servers: keep showing the deals read last time.
+    const last = cached(cache);
+    if (!last.length) throw e;
+    console.log(`soapbox: sitemap ${e.message}, showing ${last.length} saved deals`);
+    return last;
+  }
   const urls = [...sitemap.matchAll(/<loc>(https:\/\/www\.soapbox\.vc\/feed\/[^<]+)<\/loc>/g)]
     .map((m) => m[1]).slice(0, feed.max ?? 20);
   if (!urls.length) throw new Error("no deals in sitemap");
